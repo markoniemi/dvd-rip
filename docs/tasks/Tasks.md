@@ -75,6 +75,16 @@ file: [simplify-scripts.md](simplify-scripts.md)
 - is there an optional feature that would remove much code from scripts?
 - poster image feature can be dropped.
 
+### bug: auto crop differs per file [draft, medium]
+
+file: [auto-crop-differs-per-file.md](auto-crop-differs-per-file.md)
+
+`ConvertNext.ps1` passes no crop option, so HandBrake auto-crops each file on
+its own black bars. Titles off one disc come out at different widths (706, 708,
+710) and `mkvmerge` then refuses to append them, which cost a second encode of
+the four-segment `Emma`. Decide whether to disable cropping or to hold one crop
+per folder.
+
 ### restructure NameEpisodes [planned, low]
 
 file: [restructure-nameepisodes.md](restructure-nameepisodes.md)
