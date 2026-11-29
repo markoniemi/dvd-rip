@@ -85,7 +85,7 @@ its own black bars. Titles off one disc come out at different widths (706, 708,
 the four-segment `Emma`. Decide whether to disable cropping or to hold one crop
 per folder.
 
-### restructure NameEpisodes [planned, low]
+### restructure NameEpisodes [cancelled, low]
 
 file: [restructure-nameepisodes.md](restructure-nameepisodes.md)
 
@@ -97,3 +97,70 @@ passes - read facts, classify, plan renames, report or apply - is what
 would make it readable. It is also the riskiest change in the repo: it
 holds the duration and chapter arithmetic, and nothing tests it. Worth
 considering what a test harness for it would look like first.
+
+### feature: rust conversion [cancelled, high]
+
+file: [rust-conversion.md](rust-conversion.md)
+
+- current scripts are win specific, might as well create rust implementation. create a plan for conversion.
+- can this be implemented with dark-factory-plugin?
+
+**Split into the five entries below on 2026-11-29 — do not implement this one.**
+`cancelled` here means superseded; the file lives on as their shared spec.
+
+### feature: rust skeleton and config [draft, high]
+
+file: [rust-skeleton-and-config.md](rust-skeleton-and-config.md)
+
+Entry 1 of 5 from `rust conversion`. The crate, `config.toml`, tool resolution,
+the tool runner, `doctor` and `install-tools`. Everything else is written
+against what this produces, so it lands first.
+
+### feature: rust episode classification [draft, high]
+
+file: [rust-episode-classification.md](rust-episode-classification.md)
+
+Entry 2 of 5 from `rust conversion`. The ~500 lines of duration and chapter
+arithmetic, ported behind fixtures, plus `dvdrip name-episodes`. Supersedes
+`restructure NameEpisodes`. Needs entry 1 merged.
+
+### feature: rust convert command [draft, medium]
+
+file: [rust-convert-command.md](rust-convert-command.md)
+
+Entry 3 of 5 from `rust conversion`. `dvdrip convert` — encode, OCR, remux.
+Behaviour ported unchanged, bugs and all. Needs entry 1 merged. Proving it
+works needs a real encode, so a factory run can implement but not verify it.
+
+### feature: rust rip command [draft, medium]
+
+file: [rust-rip-command.md](rust-rip-command.md)
+
+Entry 4 of 5 from `rust conversion`. `dvdrip rip` — the MakeMKV title scan,
+`titles.txt`, staging and move-up. Needs entry 1 merged. Ripping a real disc is
+the human's check.
+
+### retire the powershell scripts [draft, low]
+
+file: [retire-the-powershell-scripts.md](retire-the-powershell-scripts.md)
+
+Entry 5 of 5 from `rust conversion`. Deletes `Scripts/` and rewrites the docs
+around `dvdrip`. Must be last: it removes the fallback.
+
+### bug: seconv failure is silent [draft, low]
+
+file: [seconv-failure-is-silent.md](seconv-failure-is-silent.md)
+
+Split out of `rust conversion` so the port changes no behaviour. seconv reports
+it found a subtitle image, then fails, the track is dropped and the run still
+exits 0 with nothing on screen. Fix after `rust convert command`.
+
+### feature: init command [planning, low]
+
+- init command that asks user for config values.
+
+### use cases [done, high]
+
+file: [use-cases.md](use-cases.md)
+
+- write and review use cases before rust implementation

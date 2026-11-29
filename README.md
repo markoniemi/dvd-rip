@@ -54,6 +54,8 @@ Before ripping a series, lower `MinLengthSeconds` to about `1200` in
 ## Documentation
 
 The `docs/` folder holds one markdown file per script, named after it, plus
+[docs/UseCases.md](docs/UseCases.md) for what the pipeline is for — start there
+if you are new to it, or deciding whether a change is in scope —
 [docs/Configuration.md](docs/Configuration.md) for the config keys and
 [docs/tasks/](docs/tasks/) for the backlog. `Scripts/Test-Docs.ps1` checks
 that every script with parameters has comment-based help covering each one, a

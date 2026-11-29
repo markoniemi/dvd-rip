@@ -1,12 +1,23 @@
 ---
 id: restructure-nameepisodes
-status: planned
+status: cancelled
 priority: low
 kind: task
 branch: task/restructure-nameepisodes
 ---
 
 # restructure NameEpisodes
+
+> **Cancelled 2026-11-29**, on the human's instruction, superseded by the Rust
+> conversion. What this entry asked for — named passes with a test harness under
+> the duration and chapter arithmetic — is
+> [`rust-episode-classification.md`](rust-episode-classification.md) task 1, and
+> the 806-line body it would have restructured is deleted by
+> [`retire-the-powershell-scripts.md`](retire-the-powershell-scripts.md).
+>
+> No branch was ever created and no implementation was committed. The only
+> commits this entry produced are its own task file: `510d94e` and `8160baf`,
+> both on `main`, both left alone. Nothing to revert.
 
 Split off from `simplify scripts`, which left it alone deliberately.
 
