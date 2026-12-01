@@ -147,7 +147,17 @@ file: [retire-the-powershell-scripts.md](retire-the-powershell-scripts.md)
 Entry 5 of 5 from `rust conversion`. Deletes `Scripts/` and rewrites the docs
 around `dvdrip`. Must be last: it removes the fallback.
 
-### bug: seconv failure is silent [draft, low]
+### bug: rip truncation is silent [done, high]
+
+file: [rip-truncation-is-silent.md](rip-truncation-is-silent.md)
+
+`RipDisc.ps1` throws MakeMKV's rip output away, so a CellTrim truncation passes
+unnoticed: `titles.txt` looked plausible while the five Jeeves S01 raws held
+about 40% of each episode and the whole season converted. Check each ripped
+file's real duration against the duration `info` reported for its title, and
+surface the `Cells ... were removed` lines MakeMKV prints.
+
+### bug: seconv failure is silent [done, low]
 
 file: [seconv-failure-is-silent.md](seconv-failure-is-silent.md)
 

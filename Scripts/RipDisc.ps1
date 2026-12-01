@@ -49,11 +49,13 @@ $cfg = Get-RipConfig @{
     VideoRoot         = "I:\Video"                 # Raw rips land in a subfolder here; ConvertNext.ps1 picks them up
     MakeMKV_Exe       = "C:\Program Files (x86)\MakeMKV\makemkvcon64.exe"
     MinLengthSeconds  = 3600                        # 60 minutes minimum length
+    MkvMerge_Exe      = "C:\Program Files\MKVToolNix\mkvmerge.exe"  # only to check a ripped title is as long as MakeMKV promised
 }
 $DriveLetter      = $cfg.DriveLetter
 $VideoRoot        = $cfg.VideoRoot
 $MakeMKV_Exe      = $cfg.MakeMKV_Exe
 $MinLengthSeconds = $cfg.MinLengthSeconds
+$MkvMerge_Exe     = $cfg.MkvMerge_Exe
 
 if (!(Test-Path $VideoRoot)) { New-Item -ItemType Directory -Path $VideoRoot | Out-Null }
 
@@ -64,10 +66,19 @@ $TitleAttributes = @{
     16 = "Source"
 }
 
-function ConvertTo-Seconds([string]$duration) {
-    if ($duration -match '^(\d+):(\d{2}):(\d{2})$') { return ([int]$Matches[1] * 3600) + ([int]$Matches[2] * 60) + [int]$Matches[3] }
-    if ($duration -match '^(\d+):(\d{2})$')         { return ([int]$Matches[1] * 60) + [int]$Matches[2] }
-    return $null
+# How long a ripped file actually turned out, in seconds, read back with
+# mkvmerge. $null when mkvmerge isn't installed or can't read the file: this is
+# a cross-check against the title table, not a gate on the rip.
+function Get-RippedDurationSeconds($path) {
+    if (-not $MkvMerge_Exe -or -not (Test-Path -LiteralPath $MkvMerge_Exe)) { return $null }
+    try {
+        $json = & $MkvMerge_Exe -J "$path" | ConvertFrom-Json
+        $nanoseconds = $json.container.properties.duration
+        if (-not $nanoseconds) { return $null }
+        return [int][math]::Round([double]$nanoseconds / 1e9)
+    } catch {
+        return $null
+    }
 }
 
 # Turns robot-mode TINFO lines into one row per title, in title-id order - the
@@ -161,6 +172,9 @@ Write-Host "====================================================="
 # Query MakeMKV for disc information
 $DiscInfo = & $MakeMKV_Exe -r info disc:0 2>&1
 
+$OpeningMode = Get-DvdOpeningMode (Join-Path $env:APPDATA "MakeMKV\settings.conf")
+Write-Host " DVD opening mode: $OpeningMode"
+
 # Extract the volume name from the drive info line (DRV:0,...)
 $DiscLabel = ""
 foreach ($line in $DiscInfo) {
@@ -212,6 +226,10 @@ if ($DiscTitles) {
     Write-Host $TitleTable
     $TitlesFile = Join-Path $DiscFolder "titles.txt"
     Add-Content -Path $TitlesFile -Value "Disc label: $DiscLabel   Ripped: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')   MinLength: $MinLengthSeconds s   Index: $Index"
+    # Which opening mode produced these durations. Under the default, Auto,
+    # MakeMKV may fall back to CellTrim and hand back a fraction of a title -
+    # and then report the trimmed length here, where it looks right.
+    Add-Content -Path $TitlesFile -Value "DVD opening mode: $OpeningMode"
     Add-Content -Path $TitlesFile -Value $TitleTable
     Write-Host " Title table appended to: $TitlesFile"
 } else {
@@ -229,8 +247,14 @@ $StageFolder = Join-Path $DiscFolder "_rip"
 if (Test-Path $StageFolder) { Remove-Item -Path $StageFolder -Force -Recurse }
 New-Item -ItemType Directory -Path $StageFolder | Out-Null
 
-# Extract the main feature
-& $MakeMKV_Exe mkv disc:0 all $StageFolder --minlength=$MinLengthSeconds
+# Extract the main feature. The output is kept, not just printed: when MakeMKV
+# drops cells from a title it says so here and nowhere else, and the durations
+# it reports afterwards are the trimmed ones, so titles.txt agrees with the
+# files and the loss leaves no other trace.
+$RipLog = Join-Path $DiscFolder "rip-log.txt"
+Add-Content -Path $RipLog -Value "##### RipDisc $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')   disc label: $DiscLabel   MinLength: $MinLengthSeconds s   DVD opening mode: $OpeningMode"
+$RipOutput = @(& $MakeMKV_Exe mkv disc:0 all $StageFolder --minlength=$MinLengthSeconds |
+               Tee-Object -FilePath $RipLog -Append)
 
 if (-not (Get-ChildItem -Path $StageFolder -Filter "*.mkv" -File)) {
     Write-Host "Error: No main feature found matching criteria."
@@ -243,6 +267,41 @@ if (-not (Get-ChildItem -Path $StageFolder -Filter "*.mkv" -File)) {
 
 $RippedFiles = @(Move-RippedFiles $StageFolder $DiscFolder)
 Remove-Item -Path $StageFolder -Force -Recurse -ErrorAction SilentlyContinue
+
+# --- is this the whole title, or part of one? -----------------------------
+# Two separate silences, and between them they once put a whole truncated
+# season in the library: cells MakeMKV dropped while opening the disc, and a
+# rip that stopped short of what the title table promised. Neither shows up in
+# the renames, in titles.txt, or in anything ConvertNext.ps1 or
+# NameEpisodes.ps1 look at. Run this while the files still carry MakeMKV's
+# _tNN names, which is what ties a file back to its row in the table.
+$Warnings = @()
+
+foreach ($warning in (@(Get-CellTrimWarnings $DiscInfo) + @(Get-CellTrimWarnings $RipOutput) |
+                      Sort-Object -Property Title, Line -Unique)) {
+    $which = if ($null -eq $warning.Title) { "title unknown" } else { "title #$($warning.Title)" }
+    $Warnings += "cells dropped ($which): $($warning.Line)"
+}
+
+$ExpectedSeconds = @{}
+foreach ($row in @($DiscTitles)) {
+    if ($row.Title -match '^t(\d+)$') { $ExpectedSeconds[[int]$Matches[1]] = ConvertTo-Seconds $row.Duration }
+}
+
+foreach ($file in $RippedFiles) {
+    $titleIndex = Get-TitleIndexFromRawName $file.Name
+    if ($null -eq $titleIndex -or -not $ExpectedSeconds.ContainsKey($titleIndex)) { continue }
+
+    $expected = $ExpectedSeconds[$titleIndex]
+    $actual   = Get-RippedDurationSeconds $file.FullName
+    if (-not (Test-DurationMatch $expected $actual)) {
+        $Warnings += ("{0} runs {1}, but t{2:D2} in the title table said {3}" -f `
+            $file.Name,
+            ([timespan]::FromSeconds($actual)).ToString('h\:mm\:ss'),
+            $titleIndex,
+            ([timespan]::FromSeconds($expected)).ToString('h\:mm\:ss'))
+    }
+}
 
 if ($Index -gt 0) {
     Write-Host "====================================================="
@@ -261,4 +320,19 @@ Write-Host " Rip completed successfully! This disc produced:"
 foreach ($f in ($RippedFiles | Sort-Object Name)) { Write-Host " - $($f.Name)" }
 Write-Host " Folder now contains:"
 foreach ($f in (Get-ChildItem -Path $DiscFolder -Filter "*.mkv" -File | Sort-Object Name)) { Write-Host " - $($f.FullName)" }
+Write-Host " Rip log: $RipLog"
 Write-Host "====================================================="
+
+# Last thing on screen, because a truncated title is otherwise indistinguishable
+# from a good one all the way into the library.
+if ($Warnings) {
+    Write-Host " WARNING: this rip may be incomplete."
+    foreach ($warning in $Warnings) { Write-Host "  - $warning" }
+    Write-Host ""
+    Write-Host " The durations in titles.txt come from the same trimming, so they agree with"
+    Write-Host " the files and prove nothing. Play a file to its end before converting it."
+    Write-Host " Cells dropped: set Preferences -> Protection -> DVD opening mode to CellFull"
+    Write-Host " (or CellWalk) in the MakeMKV GUI and rip the disc again."
+    Write-Host " DVD opening mode in force: $OpeningMode"
+    Write-Host "====================================================="
+}

@@ -32,7 +32,7 @@ one only if you keep the key somewhere else, as an absolute path), and has
 | `MakeMKV_Exe` | `…\MakeMKV\makemkvcon64.exe` | Ripper |
 | `HandBrake_Exe` | `…\HandBrake\HandBrakeCLI.exe` | H.265 encoder |
 | `Seconv_Exe` | `…\Subtitle Edit\seconv.exe` | Subtitle OCR CLI |
-| `MkvMerge_Exe` | `…\MKVToolNix\mkvmerge.exe` | Remux, and the chapter split in `NameEpisodes.ps1` |
+| `MkvMerge_Exe` | `…\MKVToolNix\mkvmerge.exe` | Remux, the chapter split in `NameEpisodes.ps1`, and the duration read-back in `RipDisc.ps1`. Missing: the read-back is skipped, the rip is not |
 | `MkvExtract_Exe` | `…\MKVToolNix\mkvextract.exe` | Reads chapter marks for `NameEpisodes.ps1` |
 | `TesseractDir` | `…\Tesseract-OCR` | Added to `PATH` so `seconv` can shell out to it |
 | `StableSeconds` | `30` | Ignore files written more recently than this — a rip still running |

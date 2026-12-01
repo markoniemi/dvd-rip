@@ -71,3 +71,93 @@ function Get-EpisodeTag([string]$BaseName) {
         Tag   = if ($last -gt $first) { "E{0:D2}-E{1:D2}" -f $first, $last } else { "E{0:D2}" -f $first }
     }
 }
+
+# ==============================================================================
+# Reading MakeMKV's own output, used by RipDisc.ps1 and tested by
+# Test-Config.ps1. These live here because RipDisc.ps1 rips a disc when it is
+# dot-sourced, so nothing in it can be tested in place.
+# ==============================================================================
+
+# A title length as MakeMKV writes it, "0:20:26" or "20:26", in seconds. $null
+# for anything else, so an unparseable duration is never mistaken for zero.
+function ConvertTo-Seconds([string]$Duration) {
+    if ($Duration -match '^(\d+):(\d{2}):(\d{2})$') { return ([int]$Matches[1] * 3600) + ([int]$Matches[2] * 60) + [int]$Matches[3] }
+    if ($Duration -match '^(\d+):(\d{2})$')         { return ([int]$Matches[1] * 60) + [int]$Matches[2] }
+    return $null
+}
+
+# The title index out of a raw file name MakeMKV wrote: "C1_t00.mkv" -> 0, and
+# "C1_d2_t03.mkv" -> 3, because Move-RippedFiles inserts the disc counter
+# before the _tNN part. $null once the file has been renamed to E<nn>.mkv,
+# which is also how a file from an earlier disc is told apart.
+function Get-TitleIndexFromRawName([string]$Name) {
+    if ($Name -notmatch '_t(\d+)\.[^.]+$') { return $null }
+    return [int]$Matches[1]
+}
+
+# Cells MakeMKV dropped, out of whatever it printed while opening or ripping a
+# disc. Each warning is attributed to the "Title #N was added" line above it.
+#
+# This is the only direct evidence that a title was truncated: when CellTrim is
+# in force the durations MakeMKV reports are the post-trim ones, so the title
+# table agrees with the files and nothing else looks wrong. The robot-mode info
+# scan wraps the same text in a MSG line, which is why neither pattern is
+# anchored.
+function Get-CellTrimWarnings([string[]]$Lines) {
+    $warnings = @()
+    $title = $null
+
+    foreach ($line in $Lines) {
+        if ($line -match '(?i)title\s*#(\d+)\s+was\s+added') {
+            $title = [int]$Matches[1]
+            continue
+        }
+        if ($line -match '(?i)\bcells?\s+\S+\s+(?:were|was)\s+(?:removed|skipped)\b') {
+            $warnings += [pscustomobject]@{ Title = $title; Line = $line }
+        }
+    }
+
+    return $warnings
+}
+
+# Whether a ripped file is as long as the title table promised. Either side
+# $null means there is nothing to compare, which is not a failure.
+#
+# This catches a rip that stopped early. It does not catch cell trimming: the
+# table is written from an info scan that trims the same way, so both numbers
+# are the truncated one and they agree.
+function Test-DurationMatch($ExpectedSeconds, $ActualSeconds, $ToleranceSeconds = 5) {
+    if ($null -eq $ExpectedSeconds -or $null -eq $ActualSeconds) { return $true }
+    return ([math]::Abs([double]$ExpectedSeconds - [double]$ActualSeconds) -le $ToleranceSeconds)
+}
+
+# Which DVD opening mode MakeMKV is set to, for the record in titles.txt. The
+# default, Auto, runs CellWalk and falls back to CellTrim when a disc's
+# structure protection defeats it, and CellTrim is what truncates titles - so
+# "no settings.conf" is the answer worth writing down, not a missing value.
+#
+# The key's name is MakeMKV's own and is not documented, so every line that
+# mentions DVDs is reported as it stands rather than one key being guessed at.
+function Get-DvdOpeningMode([string]$SettingsPath) {
+    if (-not (Test-Path -LiteralPath $SettingsPath)) { return "MakeMKV default (no settings.conf)" }
+
+    $dvd = @(Get-Content -LiteralPath $SettingsPath | Where-Object { $_ -match '(?i)dvd' })
+    if (-not $dvd) { return "MakeMKV default (settings.conf says nothing about DVDs)" }
+
+    return (($dvd | ForEach-Object { $_.Trim() }) -join '; ')
+}
+
+# ==============================================================================
+# Reading seconv's results, used by ConvertNext.ps1 and tested by
+# Test-Config.ps1.
+# ==============================================================================
+
+# What one OCR pass actually produced: "ok", "failed", or "no-srt" - seconv
+# reporting it found a subtitle image, then exiting 0 with nothing written.
+# That third case is the one that used to pass unnoticed, so the file seconv
+# was supposed to produce is as much part of the verdict as its exit code.
+function Get-OcrTrackVerdict([int]$ExitCode, $SrtProduced) {
+    if ($ExitCode -ne 0) { return 'failed' }
+    if (-not $SrtProduced) { return 'no-srt' }
+    return 'ok'
+}

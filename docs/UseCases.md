@@ -98,9 +98,10 @@ Shared by every case; not repeated in them.
 - **Actor / trigger:** person at the machine; disc in `J:`.
 - **Steps:** `.\Scripts\RipDisc.ps1 -Title Kikis_Delivery_Service`. Read the
   title table it prints.
-- **Outcome:** `I:\Work\Kikis_Delivery_Service\` holding one long `*.mkv` and
+- **Outcome:** `I:\Work\Kikis_Delivery_Service\` holding one long `*.mkv`,
   `titles.txt` recording every title with chapters, duration and whether it was
-  ripped. Lossless — MakeMKV copies the streams.
+  ripped, and `rip-log.txt` holding what MakeMKV said while ripping. Lossless —
+  MakeMKV copies the streams, when it hands them all over (UC-20).
 - **Evidence:** `README.md:35-40`; the `titles.txt` of any ripped disc; the
   byte-for-byte match between a rip's subtitle streams and the disc's, recorded
   in [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md).
@@ -134,8 +135,8 @@ Shared by every case; not repeated in them.
 - **Outcome:** the script says it is appending to the existing folder; the new
   files get a `_d2` counter before the title number (`C1_d2_t00.mkv`) so disc 2
   never overwrites disc 1; `titles.txt` is appended, not replaced.
-- **Evidence:** `RipDisc.ps1:195` (`Folder exists, appending to it`) and the
-  counter in `Move-RippedFiles`, `RipDisc.ps1:107-128`.
+- **Evidence:** `RipDisc.ps1:209` (`Folder exists, appending to it`) and the
+  counter in `Move-RippedFiles`, `RipDisc.ps1:118-139`.
 - **Covered by:** [`tasks/rust-rip-command.md`](tasks/rust-rip-command.md) task 1
   step 1 — the staging rules, including `C1_d2_t00.mkv`.
 - **Standing:** supported.
@@ -149,10 +150,32 @@ Shared by every case; not repeated in them.
   the decision it would inform.
 - **Outcome wanted:** the title table — ids, chapters, durations, which would be
   ripped at the current minimum — and nothing written but `titles.txt`.
-- **Evidence:** `RipDisc.ps1:212-233` — table, then the unconditional
+- **Evidence:** `RipDisc.ps1:225-256` — table, then the unconditional
   `makemkvcon mkv disc:0 all`.
 - **Covered by:** nothing. See **Gaps**.
 - **Standing:** not supported, wanted.
+
+### UC-20 — Notice that MakeMKV handed over part of a title
+
+- **Actor / trigger:** a rip that finished normally, off a disc whose structure
+  protection defeated MakeMKV's CellWalk pass.
+- **Steps:** `.\Scripts\RipDisc.ps1 -Title Jeeves_S01 -Index 1`, then read the
+  last block it prints.
+- **Outcome:** the summary ends in `WARNING: this rip may be incomplete`, one
+  line per title MakeMKV dropped cells from, and what to change —
+  `Preferences -> Protection -> DVD opening mode`. `rip-log.txt` keeps MakeMKV's
+  own words, and `titles.txt` records which opening mode produced its durations.
+- **Evidence:** the Jeeves season 1 rip of 2026-11-30, five titles at ~40% of
+  their episodes, named, converted and filed with nothing flagged — see
+  [`tasks/rip-truncation-is-silent.md`](tasks/rip-truncation-is-silent.md). The
+  trap is that `titles.txt` agreed with the files: the durations it records come
+  from an `info` scan that trims identically, so a duration check alone cannot
+  see it and the dropped-cell lines are the only direct evidence.
+- **Covered by:** `Get-CellTrimWarnings` and `Test-DurationMatch` in
+  `Config.ps1`, tested in `Scripts/Test-Config.ps1`. Not yet in
+  [`tasks/rust-rip-command.md`](tasks/rust-rip-command.md), which ports
+  `RipDisc.ps1` as it was.
+- **Standing:** supported.
 
 ## Naming episodes
 
@@ -269,7 +292,7 @@ Shared by every case; not repeated in them.
   (`fin`); where two tracks share a language, the sparse one is labelled
   `(OCR, forced)` and carries the forced flags, so the player picks the right
   one by default.
-- **Evidence:** `ConvertNext.ps1:205-210, 285-297`.
+- **Evidence:** `ConvertNext.ps1:205-210, 298-310`.
 - **Covered by:** [`tasks/rust-convert-command.md`](tasks/rust-convert-command.md)
   task 1 step 1 — track selection, `--track-number` = mkvmerge id + 1, the remux
   argv, and the missing-`.traineddata` case. **Review focus #5**.
@@ -292,9 +315,13 @@ Shared by every case; not repeated in them.
   and the per-VOB subpicture byte counts.
 - **Covered by:** [`tasks/rust-convert-command.md`](tasks/rust-convert-command.md)
   task 1 step 1 — `sparse_srt_is_kept_not_reported_as_failure` (added by this
-  task) — and [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md)
-  for the silent-failure half.
-- **Standing:** supported, with a known bug.
+  task). The silent-failure half is fixed:
+  [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md). A
+  track `seconv` exits 0 on without writing an SRT is now named on the console,
+  written to the log and counted into a non-zero exit —
+  `Get-OcrTrackVerdict` in `Config.ps1`, tested in `Scripts/Test-Config.ps1`.
+  A two-cue track is still a success, as this use case requires.
+- **Standing:** supported.
 
 ### UC-14 — Join the segments of a multi-segment title
 
@@ -333,7 +360,10 @@ Shared by every case; not repeated in them.
 
 ## Gaps
 
-What this review found, after mapping all 17 cases onto the port's tests.
+What this review found, after mapping all 17 cases onto the port's tests. UC-20
+was added afterwards, by
+[`tasks/rip-truncation-is-silent.md`](tasks/rip-truncation-is-silent.md), and
+the port does not cover it yet.
 
 | Case | Gap | Closed by |
 |---|---|---|
@@ -342,7 +372,7 @@ What this review found, after mapping all 17 cases onto the port's tests.
 | P4 | the `.mkv`-only scope rule was assumed everywhere, tested nowhere | test added to [`tasks/rust-episode-classification.md`](tasks/rust-episode-classification.md) |
 | UC-04 | no list-only mode exists, and the port does not add one | left open: `not supported, wanted`, a flag over the title parse the port already builds |
 
-The ids run 01-16 and 19: three cases written in the first draft were cut on
+The ids run 01-16, 19 and 20: three cases written in the first draft were cut on
 review as not being use cases at all — a folder this pipeline never made (a
 scope rule, now **P4**), the hand-off into the library (a boundary, now *Two
 roots*) and poster images (a removed feature, below). Their numbers are not

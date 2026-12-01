@@ -77,6 +77,33 @@ By default the OCR'd SRT tracks are added *alongside* the original bitmap
 (VobSub) ones, so nothing is lost; `-ReplaceBitmapSubs` drops the bitmaps and
 keeps the text.
 
+### A track that produced nothing
+
+`seconv` can report that it found the subtitle image, fail to read it, and
+still exit 0. It did exactly that on `BARBIE_THE_PEARL_PRINCESS`: the English
+track was dropped, no SRT was written, nothing was printed, and the run
+finished `exit 0`. The exit code is therefore not the verdict — the file
+`seconv` was supposed to write is checked too:
+
+```
+   subs    seconv exited 0 but wrote no SRT for track #7 (eng) - that track is lost
+```
+
+Every such track is counted, named in the `subs` line, written to the log with
+what `seconv` did, and the run ends with a count and **exit 1**:
+
+```
+ 1 subtitle track(s) were supposed to be OCR'd and are not in the output.
+ The .log beside each raw file says which track, and what seconv did.
+```
+
+A failed `mkvmerge` remux counts the same way: every track that OCR'd cleanly
+is lost all the same, because none of them reached the output.
+
+The encode is not retried for it. The H.265 file is finished and good, so the
+`.converted` marker is still written and the exit code is what carries the
+loss. To redo the OCR, delete the output and the marker as above.
+
 Redoing the OCR on a file that is already converted has no flag of its own
 either (`-RedoSubtitles` went the same way): delete the output file and the
 raw file's `.converted` marker, and the next run does the whole file again,

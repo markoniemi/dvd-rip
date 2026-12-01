@@ -197,7 +197,7 @@ $DefaultOcrLanguage = $cfg.DefaultOcrLanguage
 function Add-OcrSubtitles($rawPath, $targetMkvPath, $logPath) {
     $json = & $MkvMerge_Exe -J "$rawPath" 2>$null | ConvertFrom-Json
     $subTracks = @($json.tracks | Where-Object { $_.type -eq "subtitles" })
-    if (-not $subTracks) { return }
+    if (-not $subTracks) { return 0 }
 
     # Only the languages HandBrake keeps are worth OCRing: --subtitle-lang-list
     # drops the rest, so an SRT for them would sit beside no bitmap track. It
@@ -210,7 +210,7 @@ function Add-OcrSubtitles($rawPath, $targetMkvPath, $logPath) {
     })
     if (-not $subTracks) {
         Write-Step "subs" "no $($wanted -join '/') subtitle track in the raw file - nothing to OCR"
-        return
+        return 0
     }
 
     $ocrDir = Join-Path $env:TEMP "seconv_$([guid]::NewGuid().ToString('N'))"
@@ -250,16 +250,29 @@ function Add-OcrSubtitles($rawPath, $targetMkvPath, $logPath) {
             $seconvArgs = @("$rawPath", "subrip", "--track-number:$trackNumber", "--ocr-engine:tesseract",
                             "--ocr-language:$lang", "--output-folder:$trackDir", "--overwrite")
             $code = Invoke-Logged $Seconv_Exe $seconvArgs $logPath "seconv OCR track #$trackNumber ($lang)"
-            if ($code -ne 0) {
-                Clear-StepProgress
-                Write-Step "subs" "seconv failed (exit $code) on track #$trackNumber ($lang) - that track is skipped"
-                $failed++
-                continue
-            }
             $srt = Get-ChildItem -Path $trackDir -Filter "*.srt" -File | Select-Object -First 1
-            if ($srt) {
-                $cues = @(Get-Content -LiteralPath $srt.FullName -Encoding UTF8 | Where-Object { $_ -match '-->' }).Count
-                $ocrResults += [pscustomobject]@{ Path = $srt.FullName; Lang = $lang; TrackNumber = $trackNumber; Cues = $cues }
+
+            # The exit code is not the whole verdict: seconv reports it found
+            # the subtitle image, fails to read it, and still exits 0.
+            switch (Get-OcrTrackVerdict $code ([bool]$srt)) {
+                'failed' {
+                    Clear-StepProgress
+                    Write-Step "subs" "seconv failed (exit $code) on track #$trackNumber ($lang) - that track is skipped"
+                    Write-Log $logPath "track #$trackNumber ($lang): seconv exit $code, nothing produced"
+                    $failed++
+                }
+                'no-srt' {
+                    # Until this case was counted the track simply vanished: no
+                    # SRT, nothing on the console, and the run still exit 0.
+                    Clear-StepProgress
+                    Write-Step "subs" "seconv exited 0 but wrote no SRT for track #$trackNumber ($lang) - that track is lost"
+                    Write-Log $logPath "track #$trackNumber ($lang): seconv exit 0 but no .srt in $trackDir"
+                    $failed++
+                }
+                'ok' {
+                    $cues = @(Get-Content -LiteralPath $srt.FullName -Encoding UTF8 | Where-Object { $_ -match '-->' }).Count
+                    $ocrResults += [pscustomobject]@{ Path = $srt.FullName; Lang = $lang; TrackNumber = $trackNumber; Cues = $cues }
+                }
             }
         }
         Clear-StepProgress
@@ -268,7 +281,7 @@ function Add-OcrSubtitles($rawPath, $targetMkvPath, $logPath) {
         if (-not $srtFiles) {
             Write-Step "subs" "no SRT came out of seconv - bitmap subs kept as they are"
             Show-LogTail $logPath 8
-            return
+            return $failed
         }
 
         $remuxArgs = @("-o", "$targetMkvPath.withsubs.tmp.mkv")
@@ -312,7 +325,12 @@ function Add-OcrSubtitles($rawPath, $targetMkvPath, $logPath) {
             Write-Step "subs" "mkvmerge remux failed (exit $code) - bitmap subs kept as they are"
             Show-LogTail $logPath 8
             Remove-Item -Path $tempOut -Force -ErrorAction SilentlyContinue
+            # Every track that did OCR cleanly is lost all the same: none of
+            # them reached the output file.
+            $failed += $srtFiles.Count
         }
+
+        return $failed
     } finally {
         Remove-Item -Path $ocrDir -Recurse -Force -ErrorAction SilentlyContinue
     }
@@ -365,7 +383,12 @@ function Invoke-ConvertPass {
                     (Format-Duration ((Get-Date) - $started)), ($raw.Length / 1GB), ((Get-Item $outPath).Length / 1GB))
 
                 if (-not $SkipSubtitles) {
-                    Add-OcrSubtitles -rawPath $raw.FullName -targetMkvPath $outPath -logPath $logPath
+                    # Captured, not printed: a track that produced no SRT has to
+                    # reach the run's exit code. Taking the last value guards
+                    # against a stray pipeline write inside the OCR pass turning
+                    # the count into an array.
+                    $ocrFailures = @(Add-OcrSubtitles -rawPath $raw.FullName -targetMkvPath $outPath -logPath $logPath)
+                    $script:LostSubtitleTracks += [int]($ocrFailures | Select-Object -Last 1)
                 }
 
                 New-Item -ItemType File -Path $marker -Force | Out-Null
@@ -381,6 +404,11 @@ function Invoke-ConvertPass {
     return $didWork
 }
 
+# Subtitle tracks that were supposed to be OCR'd and are not in the output.
+# The encode succeeding is not the same as the file being complete, so this
+# decides the exit code.
+$LostSubtitleTracks = 0
+
 do {
     $work = Invoke-ConvertPass
     if (-not $work) {
@@ -391,3 +419,12 @@ do {
         Start-Sleep -Seconds $PollSeconds
     }
 } while ($Watch)
+
+if ($LostSubtitleTracks -gt 0) {
+    Write-Host ""
+    Write-Host " $LostSubtitleTracks subtitle track(s) were supposed to be OCR'd and are not in the output."
+    Write-Host " The .log beside each raw file says which track, and what seconv did."
+    exit 1
+}
+
+exit 0

@@ -29,6 +29,7 @@ is the reference; the markdown beside it is the why.
 | [`InstallTools.ps1`](docs/InstallTools.md) | Installs the five tools via winget | Skips what's there |
 | `Config.ps1` | Shared config loader, dot-sourced | [docs/Configuration.md](docs/Configuration.md) |
 | `Test-Docs.ps1` | Checks this documentation holds together | Run it after editing docs |
+| `Test-Config.ps1` | Unit tests for the helpers in `Config.ps1` | Run it after changing them |
 
 ## A typical session
 
@@ -60,3 +61,7 @@ if you are new to it, or deciding whether a change is in scope —
 [docs/tasks/](docs/tasks/) for the backlog. `Scripts/Test-Docs.ps1` checks
 that every script with parameters has comment-based help covering each one, a
 markdown file of its own, and no broken relative links.
+
+`Scripts/Test-Config.ps1` is the unit tests. The pipeline scripts all do work
+when dot-sourced, so a function worth testing lives in `Config.ps1` and is
+tested there.
