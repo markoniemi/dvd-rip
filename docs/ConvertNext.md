@@ -116,7 +116,7 @@ mkv and attach it as the mkv's cover; that went in the `simplify scripts`
 task, along with `FetchPosterPreview.ps1` and `FixPosters.ps1`. Plex and
 Jellyfin fetch their own artwork, and Windows Explorer never read the
 attachment or the sidecar jpg anyway (see
-[tasks/first-frame.md](tasks/first-frame.md)).
+`tasks/first-frame.md` (deleted; see git history)).
 
 Files converted before that keep the cover and the sidecar jpg they already
 have. `git log` has the code if it is ever wanted back.

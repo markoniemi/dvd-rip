@@ -104,7 +104,7 @@ Shared by every case; not repeated in them.
   MakeMKV copies the streams, when it hands them all over (UC-20).
 - **Evidence:** `README.md:35-40`; the `titles.txt` of any ripped disc; the
   byte-for-byte match between a rip's subtitle streams and the disc's, recorded
-  in [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md).
+  in `tasks/seconv-failure-is-silent.md` (deleted; see git history).
 - **Covered by:** [`tasks/rust-rip-command.md`](tasks/rust-rip-command.md) task 1
   steps 1 and 3; step 4 is the human's — ripping a real disc.
 - **Standing:** supported.
@@ -167,7 +167,7 @@ Shared by every case; not repeated in them.
   own words, and `titles.txt` records which opening mode produced its durations.
 - **Evidence:** the Jeeves season 1 rip of 2026-11-30, five titles at ~40% of
   their episodes, named, converted and filed with nothing flagged — see
-  [`tasks/rip-truncation-is-silent.md`](tasks/rip-truncation-is-silent.md). The
+  `tasks/rip-truncation-is-silent.md` (deleted; see git history). The
   trap is that `titles.txt` agreed with the files: the durations it records come
   from an `info` scan that trims identically, so a duration check alone cannot
   see it and the dropped-cell lines are the only direct evidence.
@@ -310,13 +310,13 @@ Shared by every case; not repeated in them.
   disc has dubbed audio per language and no dialogue subtitles authored. What
   must never happen is the opposite — a track that failed to OCR being dropped
   in silence, which is what happened here.
-- **Evidence:** [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md),
+- **Evidence:** `tasks/seconv-failure-is-silent.md` (deleted; see git history),
   which quotes the log and records the IFO parse of `J:\VIDEO_TS\VTS_04_0.IFO`
   and the per-VOB subpicture byte counts.
 - **Covered by:** [`tasks/rust-convert-command.md`](tasks/rust-convert-command.md)
   task 1 step 1 — `sparse_srt_is_kept_not_reported_as_failure` (added by this
   task). The silent-failure half is fixed:
-  [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md). A
+  `tasks/seconv-failure-is-silent.md` (deleted; see git history). A
   track `seconv` exits 0 on without writing an SRT is now named on the console,
   written to the log and counted into a non-zero exit —
   `Get-OcrTrackVerdict` in `Config.ps1`, tested in `Scripts/Test-Config.ps1`.
@@ -349,7 +349,7 @@ Shared by every case; not repeated in them.
   the intended behaviour and not a defect.
 - **Evidence:** `AudioLanguages`/`SubtitleLanguages` in `Scripts/config.json`;
   the five declared streams in the IFO parse recorded in
-  [`tasks/seconv-failure-is-silent.md`](tasks/seconv-failure-is-silent.md).
+  `tasks/seconv-failure-is-silent.md` (deleted; see git history).
 - **Covered by:** [`tasks/rust-skeleton-and-config.md`](tasks/rust-skeleton-and-config.md)
   task 1 step 1 (`language_list_accepts_array_and_string`) and
   [`tasks/rust-convert-command.md`](tasks/rust-convert-command.md) task 1 step 3
@@ -362,7 +362,7 @@ Shared by every case; not repeated in them.
 
 What this review found, after mapping all 17 cases onto the port's tests. UC-20
 was added afterwards, by
-[`tasks/rip-truncation-is-silent.md`](tasks/rip-truncation-is-silent.md), and
+`tasks/rip-truncation-is-silent.md` (deleted; see git history), and
 the port does not cover it yet.
 
 | Case | Gap | Closed by |

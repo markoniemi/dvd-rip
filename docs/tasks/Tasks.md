@@ -52,29 +52,6 @@ Priorities: `high` | `medium` | `low`.
 
 ## Backlog
 
-### first frame [done, medium]
-
-file: [first-frame.md](first-frame.md)
-
-Windows and many applications show videos as icons, and show first frame as icon. Is it possible to set the poster image as first frame or video?
-
-### documentation [done, low]
-
-file: [documentation.md](documentation.md)
-
-- Does the help text have to be in script file? What if it was in a separate md file? 
-- Root readme could just contain short instructions and reference other md files.
-- would it make sense to have md named like the script?
-
-### simplify scripts [done, low]
-
-file: [simplify-scripts.md](simplify-scripts.md)
-
-- suggest how to simplify scripts
-- what features can be dropped?
-- is there an optional feature that would remove much code from scripts?
-- poster image feature can be dropped.
-
 ### bug: auto crop differs per file [draft, medium]
 
 file: [auto-crop-differs-per-file.md](auto-crop-differs-per-file.md)
@@ -84,19 +61,6 @@ its own black bars. Titles off one disc come out at different widths (706, 708,
 710) and `mkvmerge` then refuses to append them, which cost a second encode of
 the four-segment `Emma`. Decide whether to disable cropping or to hold one crop
 per folder.
-
-### restructure NameEpisodes [cancelled, low]
-
-file: [restructure-nameepisodes.md](restructure-nameepisodes.md)
-
-Split off from `simplify scripts`, which left it alone deliberately.
-
-`NameEpisodes.ps1` is ~970 lines, of which the last ~500 are one
-straight-line main body after the final function. Splitting it into named
-passes - read facts, classify, plan renames, report or apply - is what
-would make it readable. It is also the riskiest change in the repo: it
-holds the duration and chapter arithmetic, and nothing tests it. Worth
-considering what a test harness for it would look like first.
 
 ### feature: rust conversion [cancelled, high]
 
@@ -147,30 +111,7 @@ file: [retire-the-powershell-scripts.md](retire-the-powershell-scripts.md)
 Entry 5 of 5 from `rust conversion`. Deletes `Scripts/` and rewrites the docs
 around `dvdrip`. Must be last: it removes the fallback.
 
-### bug: rip truncation is silent [done, high]
-
-file: [rip-truncation-is-silent.md](rip-truncation-is-silent.md)
-
-`RipDisc.ps1` throws MakeMKV's rip output away, so a CellTrim truncation passes
-unnoticed: `titles.txt` looked plausible while the five Jeeves S01 raws held
-about 40% of each episode and the whole season converted. Check each ripped
-file's real duration against the duration `info` reported for its title, and
-surface the `Cells ... were removed` lines MakeMKV prints.
-
-### bug: seconv failure is silent [done, low]
-
-file: [seconv-failure-is-silent.md](seconv-failure-is-silent.md)
-
-Split out of `rust conversion` so the port changes no behaviour. seconv reports
-it found a subtitle image, then fails, the track is dropped and the run still
-exits 0 with nothing on screen. Fix after `rust convert command`.
-
 ### feature: init command [planning, low]
 
 - init command that asks user for config values.
 
-### use cases [done, high]
-
-file: [use-cases.md](use-cases.md)
-
-- write and review use cases before rust implementation

@@ -110,7 +110,7 @@ Audited 2026-11-29. Windows-only means none of this has to be abstracted:
   install path from the table above. First hit wins; nothing else is searched.
 - **Behaviour is ported, not improved.** Two known bugs stay their own entries,
   after the port: [`auto-crop-differs-per-file.md`](auto-crop-differs-per-file.md)
-  and [`seconv-failure-is-silent.md`](seconv-failure-is-silent.md) (answer 4,
+  and `seconv-failure-is-silent.md` (deleted; see git history) (answer 4,
   both halves). The port introduces **no** deliberate behaviour change.
 - No step may need a disc in the drive or a 70-minute encode to pass. Anything
   that does is a human's check, named as such in `## How to review`.
@@ -131,7 +131,7 @@ the ones it owns and carries their tests:
 6. A folder holding no `.mkv` — nothing to do, no error. Only `.mkv` is in scope. (precondition P4; owned by `name-episodes` alone, the one command a person can aim at such a folder)
 7. A subtitle track that OCRs to very few cues — a success, not a failure: a forced-caption disc holds two images per language. (UC-13)
 
-Items 6 and 7 were added by [`use-cases.md`](use-cases.md), which mapped all 17
+Items 6 and 7 were added by `use-cases.md` (deleted; see git history), which mapped all 17
 use cases onto these entries' tests; the numbering of 1-5 is fixed because the
 five entries cite it. The use cases, not this list, are now the statement of
 what the software is for: [`../UseCases.md`](../UseCases.md).
@@ -225,7 +225,7 @@ what each one changed is beside it.
    `seconv.exe` is called exactly as it is today.
 3. **Does `restructure NameEpisodes` get cancelled?** — *"set back to draft and
    implement after rust?"*, then *"cancel"*. Done:
-   [`restructure-nameepisodes.md`](restructure-nameepisodes.md) is `cancelled`
+   `restructure-nameepisodes.md` (deleted; see git history) is `cancelled`
    as of 2026-11-29. It asked for named passes with a test harness under the
    arithmetic, which is exactly
    [`rust-episode-classification.md`](rust-episode-classification.md) task 1, and
@@ -236,7 +236,7 @@ what each one changed is beside it.
    rust?"*, and then, of the seconv bug, *"split seconv fix as own task, low
    priority"*. Both taken. The crop entry stays `draft`, after the port, and the
    seconv silent failure became
-   [`seconv-failure-is-silent.md`](seconv-failure-is-silent.md), `draft`, `low`.
+   `seconv-failure-is-silent.md` (deleted; see git history), `draft`, `low`.
    The port therefore carries **no** deliberate behaviour change: HandBrake's
    argv is ported character for character, crop option and all, and a dropped
    OCR track keeps failing quietly until that entry is worked.

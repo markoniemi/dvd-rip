@@ -16,7 +16,7 @@ lines, ~500 of them one straight-line body holding every duration and chapter
 rule in the project, and nothing tests any of it. Here those rules become pure
 functions over recorded fixtures, checked in milliseconds without a disc.
 
-It also supersedes [`restructure-nameepisodes.md`](restructure-nameepisodes.md),
+It also supersedes `restructure-nameepisodes.md` (deleted; see git history),
 cancelled 2026-11-29: the named passes and the test harness that entry asked
 for are Tasks 1 and 2 below, in Rust.
 
@@ -95,7 +95,7 @@ subcommand with `--dir-name`, `--index`, `--execute`, `--root`.
   makes every later wording change a test failure. Plus
   `a_folder_without_mkv_yields_nothing_to_do` — a folder of `.avi` files
   produces an empty plan and no error, added by
-  [`use-cases.md`](use-cases.md) — precondition **P4** of
+  `use-cases.md` (deleted; see git history) — precondition **P4** of
   [`../UseCases.md`](../UseCases.md), the `.mkv`-only scope rule, whose evidence
   is `I:\Video\MuumilaaksonTarinat`. This command is the one a person can aim at
   such a folder, so it is the only place the rule is tested.

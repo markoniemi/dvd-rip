@@ -16,7 +16,7 @@ pass and the remux — as `dvdrip convert`.
 after this one: the auto-crop difference
 ([`auto-crop-differs-per-file.md`](auto-crop-differs-per-file.md), answer 4) and
 seconv's silent failure
-([`seconv-failure-is-silent.md`](seconv-failure-is-silent.md), the second
+(`seconv-failure-is-silent.md` (deleted; see git history), the second
 answer 4). So HandBrake's argv is ported character for character, crop option
 and all, and a dropped OCR track keeps failing quietly here.
 
@@ -59,7 +59,7 @@ subcommand with `--watch`, `--poll-seconds`, `--skip-subtitles`,
   the smaller one `(OCR, forced)` with the forced flags
   (`ConvertNext.ps1:285-297`); a missing `.traineddata` yields a skip **and** a
   reported failure. Three more, added by
-  [`use-cases.md`](use-cases.md) after mapping the cases onto this entry:
+  `use-cases.md` (deleted; see git history) after mapping the cases onto this entry:
   `only_picks_exactly_that_file` — `--only` converts that file and writes no
   marker for any other (UC-10, the flag was ported with nothing asserting it);
   `sparse_srt_is_kept_not_reported_as_failure` — a track that OCRs to two cues
