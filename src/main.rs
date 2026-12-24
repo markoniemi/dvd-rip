@@ -1,0 +1,128 @@
+use anyhow::{anyhow, Result};
+use clap::{Parser, Subcommand};
+use dvdrip::config::Config;
+use dvdrip::install;
+use dvdrip::tools::Tools;
+use std::path::PathBuf;
+use std::process::{Command as Process, ExitCode};
+
+/// Rip DVDs with MakeMKV, encode them to H.265 and name the episodes.
+#[derive(Parser)]
+#[command(name = "dvdrip", version)]
+struct Cli {
+    /// Folder that holds config.toml. Defaults to the current folder.
+    #[arg(long, global = true, value_name = "DIR")]
+    config_dir: Option<PathBuf>,
+
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Show where each tool was found, or where it was looked for.
+    Doctor,
+
+    /// Install the missing tools with winget.
+    InstallTools {
+        /// Do not install MakeMKV.
+        #[arg(long)]
+        skip_makemkv: bool,
+        /// Do not install HandBrakeCLI.
+        #[arg(long)]
+        skip_handbrake: bool,
+        /// Do not install MKVToolNix.
+        #[arg(long)]
+        skip_mkvtoolnix: bool,
+        /// Do not install Subtitle Edit.
+        #[arg(long)]
+        skip_subtitle_edit: bool,
+        /// Do not install Tesseract OCR.
+        #[arg(long)]
+        skip_tesseract: bool,
+    },
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(code) => code,
+        Err(err) => {
+            eprintln!("error: {err:#}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn run() -> Result<ExitCode> {
+    let cli = Cli::parse();
+    let config_dir = match cli.config_dir {
+        Some(dir) => dir,
+        None => std::env::current_dir()?,
+    };
+    let cfg = Config::load(&config_dir)?;
+
+    match cli.command {
+        Command::Doctor => {
+            let tools = Tools::resolve(&cfg);
+            print!("{}", tools.report(&config_dir));
+            Ok(if tools.missing().is_empty() {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(1)
+            })
+        }
+        Command::InstallTools {
+            skip_makemkv,
+            skip_handbrake,
+            skip_mkvtoolnix,
+            skip_subtitle_edit,
+            skip_tesseract,
+        } => {
+            let mut skipped = Vec::new();
+            for (flag, key) in [
+                (skip_makemkv, "makemkv"),
+                (skip_handbrake, "handbrake"),
+                (skip_mkvtoolnix, "mkvtoolnix"),
+                (skip_subtitle_edit, "subtitle-edit"),
+                (skip_tesseract, "tesseract"),
+            ] {
+                if flag {
+                    skipped.push(key);
+                }
+            }
+
+            let tools = Tools::resolve(&cfg);
+            let packages = install::plan(&tools, &skipped);
+            if packages.is_empty() {
+                println!("Every tool is already installed, or skipped.");
+            } else {
+                which::which("winget").map_err(|_| {
+                    anyhow!("winget not found. Install 'App Installer' from the Microsoft Store.")
+                })?;
+            }
+            for pkg in packages {
+                println!("Installing {} ({})...", pkg.label, pkg.winget_id);
+                let status = Process::new("winget")
+                    .args([
+                        "install",
+                        "--id",
+                        pkg.winget_id,
+                        "-e",
+                        "--accept-package-agreements",
+                        "--accept-source-agreements",
+                    ])
+                    .status()?;
+                if !status.success() {
+                    println!("winget failed for {} (exit {status}).", pkg.label);
+                }
+            }
+
+            // Look again after the installs, so the warning reflects the result.
+            let after = Tools::resolve(&cfg);
+            if let Some(warning) = install::seconv_warning(&after, &skipped) {
+                println!("{warning}");
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}

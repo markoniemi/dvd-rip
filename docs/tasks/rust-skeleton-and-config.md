@@ -1,9 +1,8 @@
 ---
 id: rust-skeleton-and-config
-status: draft
+status: in_review
 priority: high
 kind: feature
-branch: feature/rust-skeleton-and-config
 ---
 
 # rust skeleton and config
@@ -151,3 +150,67 @@ From the parent's **Review focus** list:
   `Tools::resolve` keeps a path containing a space intact.
 - [ ] #4 a tool missing or installed elsewhere — Task 1 step 1,
   `missing_tool_is_reported_with_its_config_key`.
+
+## Open questions for the human
+
+Checked against the repo before writing this: the `Config.ps1:47,62` and
+`ConvertNext.ps1:173` regex references match, `I:\Video` is present for the
+fixtures, and the parent plan's task numbering (1-3 here, 4-5, 6, 7, 8 in the
+other entries) matches [`rust-conversion.md`](rust-conversion.md).
+
+1. **The Rust toolchain is not installed here.** `cargo` and `rustup` are not
+   on `PATH`, so `cargo test` and `cargo clippy` cannot run on this machine.
+   Install stable Rust here, or say where the checks run?
+2. **`create_branch`.** Committed `Tasks.md` says `true`; the working copy says
+   `false`. It decides whether this task gets `feature/rust-skeleton-and-config`
+   when it reaches `in_progress`. The plan works either way.
+3. **Fixtures.** Task 3 step 1 records real `mkvmerge -J` and chapter output
+   from `I:\Video`. Name the two titles to record: a 12-chapter film and a
+   3-episode Play All. Or I pick them.
+
+### answers
+
+2. no branch
+3. pick, i will provide a short video later
+
+## How to review
+
+Run from the repo root in a new PowerShell, so `cargo` is on PATH.
+
+1. `cargo test` → 32 tests pass across six test binaries: 8 naming unit tests,
+   9 config, 1 doctor, 4 install, 6 mkv, 4 proc. Run.
+2. `cargo clippy --all-targets -- -D warnings` exits 0, and `cargo fmt --check`
+   exits 0. Run.
+3. `target\debug\dvdrip.exe doctor --config-dir .` lists six tools. On this
+   machine all six resolve from their default install paths and it exits 0. Run.
+   A missing tool shows `MISSING`, the paths it was looked for at, and the config
+   key that fixes it. This machine has every tool installed, so that case is
+   checked by the unit test `doctor_report_names_a_missing_tool_with_its_path_and_config_key`
+   and not by eye.
+4. `target\debug\dvdrip.exe --help` lists `doctor` and `install-tools`. Run.
+5. Config: copy `config.example.toml` to `config.toml`, change `MinLengthSeconds`,
+   and `doctor` still runs. Not run by hand. `config_toml_overrides_one_key_only`
+   covers it.
+6. **Not run: `install-tools`.** It would install software through winget, so I
+   did not run it. Its decision, which packages to install given what is present
+   and the skip flags, is covered by `tests/install.rs`. Run it yourself with a
+   `--skip-*` flag if you want to see winget's part.
+7. **Fixtures.** `tests/fixtures/kiki-mkvmerge.json` and `kiki-chapters.txt` are
+   real output for `I:\Video\Ghibli\KikisDeliveryService.mkv`: 12 chapters,
+   5928 s, two `fin` subtitle tracks (VobSub and SRT). **Missing: the
+   3-episode Play All.** No title in `I:\Video` is one. Every title over 4000 s
+   is a film or a single episode, so I did not record one. Your short video, when
+   you send it, may be the source.
+8. Decisions to check:
+   * `src/lib.rs` is added, so the tests can call the logic. The plan listed
+     only `main.rs`.
+   * `Cargo.toml` is edition 2021, as the plan says. `chrono` is dropped, since
+     nothing uses it yet.
+   * `.gitignore` gains `target/` and `config.toml`.
+   * Tool paths in `Config` are `Option`. "Not set in config" is then distinct
+     from "set to the default", and the defaults live in `tools.rs`.
+   * No branch, as you answered. The `branch:` key is removed from this task file.
+   * The code is one commit, `58e1da3`, not one per task.
+9. **Not run:** `facts_for` and `subtitle_tracks` run mkvmerge and mkvextract
+   against a real file. They are checked only through the parsers that read their
+   output.

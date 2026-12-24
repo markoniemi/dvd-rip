@@ -63,3 +63,16 @@ as before.
 `config.json` is shared across all scripts, so it can hold keys a given script
 doesn't use (e.g. `RipDisc.ps1` ignores `ConvertNext.ps1`'s keys) - that's
 expected, not an error.
+
+## dvdrip (Rust)
+
+dvdrip reads `config.toml` from the folder given by `--config-dir` (default:
+the current folder). Copy `config.example.toml` to start. The keys and defaults
+are the ones in the table above, with two differences:
+
+- Tool paths are optional. When one is not set, dvdrip looks on PATH, then at the
+  default install path.
+- `AudioLanguages` and `SubtitleLanguages` are TOML arrays. The comma string
+  still works.
+
+The PowerShell scripts keep reading `config.json` until they are retired.

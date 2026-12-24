@@ -72,7 +72,7 @@ file: [rust-conversion.md](rust-conversion.md)
 **Split into the five entries below on 2026-11-29 — do not implement this one.**
 `cancelled` here means superseded; the file lives on as their shared spec.
 
-### feature: rust skeleton and config [draft, high]
+### feature: rust skeleton and config [in_review, high]
 
 file: [rust-skeleton-and-config.md](rust-skeleton-and-config.md)
 
@@ -115,3 +115,29 @@ around `dvdrip`. Must be last: it removes the fallback.
 
 - init command that asks user for config values.
 
+### test pipeline on generated media [draft, medium]
+
+Run the tool-dependent parts of the pipeline in CI on small generated media, and
+keep the real rip and the real disc checks manual.
+
+- GitHub runners cannot rip: no optical drive, no MakeMKV key, and no disc or ISO
+  can be committed. The rip and the real-disc checks stay a human checklist.
+- Every push: `cargo test`, `clippy -D warnings` and `fmt --check` on a Windows
+  runner.
+- mkvmerge and mkvextract: tests on a small generated `.mkv` with chapters (an
+  ffmpeg test pattern, a few MB).
+- Subtitles: a synthetic DVD subtitle file (VobSub, made with ffmpeg if it has
+  libass, or Subtitle Edit) runs seconv and Tesseract end to end. Cases: normal
+  OCR; a track seconv drops (exit 0, no SRT), which must exit 1 with the track
+  counted; a forced-only track with two cues, which must count as a success
+  (UC-13).
+- Rip logic: tests against a stub `makemkvcon64.exe` that replays recorded
+  MakeMKV output, covering the rip log, the cell-trim warnings and the duration
+  check.
+- Rules: no film or episode video is committed. Only small generated clips and
+  text recordings, each well under GitHub's file size limit. A synthetic subtitle
+  does not reproduce real disc quirks (forced flags, `code_ext`, the cp1252
+  banner), so a real disc check stays manual.
+- Open: ffmpeg is not installed on the dev machine. Installing it (winget
+  `Gyan.FFmpeg`) needs the human's OK. Whether the HandBrake encode runs in CI or
+  only locally is undecided.
