@@ -141,3 +141,14 @@ keep the real rip and the real disc checks manual.
 - Open: ffmpeg is not installed on the dev machine. Installing it (winget
   `Gyan.FFmpeg`) needs the human's OK. Whether the HandBrake encode runs in CI or
   only locally is undecided.
+
+### skills [in_progress, high]
+
+file: [skills.md](skills.md)
+
+- we need skills:
+  - rust best practices skill
+  - review skill that can minimize code
+  - ponytail
+  - superpowers
+  - 

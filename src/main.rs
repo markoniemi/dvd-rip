@@ -1,3 +1,5 @@
+#![warn(clippy::all)]
+
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use dvdrip::config::Config;
