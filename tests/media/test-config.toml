@@ -1,0 +1,5 @@
+# Config for tests that run against the generated files in this folder.
+# The minimums are a few seconds so a short test file counts as a title.
+MinLengthSeconds = 5
+MinEpisodeSeconds = 3
+MaxEpisodeSeconds = 120

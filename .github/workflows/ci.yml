@@ -1,0 +1,45 @@
+# Runs the test, lint and format checks on Windows, with the tools installed
+# from Chocolatey. Started by hand first (workflow_dispatch); the push trigger
+# is added after a manual run passes. The HandBrake encode test is #[ignore]
+# and runs locally only.
+name: ci
+
+on:
+  workflow_dispatch:
+
+jobs:
+  checks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      # ffmpeg and HandBrakeCLI are not needed: make-media.ps1 is not run here,
+      # and the HandBrake test is #[ignore]d.
+      - name: Install tools
+        run: choco install -y mkvtoolnix tesseract subtitleedit --no-progress
+
+      - name: Check seconv is at its default path
+        run: |
+          $seconv = 'C:\Program Files\Subtitle Edit\seconv.exe'
+          if (-not (Test-Path $seconv)) {
+            Get-ChildItem 'C:\ProgramData\chocolatey\lib\subtitleedit' -Recurse -Filter seconv.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
+            throw "seconv.exe not at $seconv; fix the install or set Seconv_Exe"
+          }
+
+      - name: Put Tesseract on PATH for seconv
+        run: echo "C:\Program Files\Tesseract-OCR" >> $env:GITHUB_PATH
+
+      - name: Test
+        run: cargo test
+
+      - name: Clippy
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Format
+        run: cargo fmt --check
