@@ -57,6 +57,20 @@ pub fn plan(tools: &Tools, skipped: &[&str]) -> Vec<&'static Package> {
         .collect()
 }
 
+/// Runs `install` on each package, in order, and returns the labels of those
+/// that failed. Every package is attempted, even after a failure.
+#[must_use]
+pub fn failed_installs<F>(packages: &[&'static Package], mut install: F) -> Vec<&'static str>
+where
+    F: FnMut(&Package) -> bool,
+{
+    packages
+        .iter()
+        .filter(|pkg| !install(pkg))
+        .map(|pkg| pkg.label)
+        .collect()
+}
+
 /// Shown when seconv is still missing and was not skipped. winget's Subtitle
 /// Edit may predate `seconv.exe`, which first shipped in 5.4.0-beta5.
 pub fn seconv_warning(tools: &Tools, skipped: &[&str]) -> Option<&'static str> {

@@ -63,3 +63,24 @@ fn seconv_warning_only_when_seconv_missing_and_not_skipped() {
     let present = Tools::resolve_with(&cfg, |_| None, |p| p == seconv.as_path());
     assert!(install::seconv_warning(&present, &[]).is_none());
 }
+
+#[test]
+fn a_failed_install_is_reported_and_the_rest_still_run() {
+    let tools = Tools::resolve_with(&Config::default(), |_| None, |_| false);
+    let planned = install::plan(&tools, &[]);
+    let first = planned[0];
+    let mut attempted = Vec::new();
+    let failed = install::failed_installs(&planned, |pkg| {
+        attempted.push(pkg.key);
+        pkg.key != first.key
+    });
+    assert_eq!(attempted, keys(&planned), "every package is attempted");
+    assert_eq!(failed, vec![first.label]);
+}
+
+#[test]
+fn all_installs_succeeding_reports_no_failures() {
+    let tools = Tools::resolve_with(&Config::default(), |_| None, |_| false);
+    let planned = install::plan(&tools, &[]);
+    assert!(install::failed_installs(&planned, |_| true).is_empty());
+}

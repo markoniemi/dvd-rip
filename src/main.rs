@@ -102,9 +102,9 @@ fn run() -> Result<ExitCode> {
                     anyhow!("winget not found. Install 'App Installer' from the Microsoft Store.")
                 })?;
             }
-            for pkg in packages {
+            let failed = install::failed_installs(&packages, |pkg| {
                 println!("Installing {} ({})...", pkg.label, pkg.winget_id);
-                let status = Process::new("winget")
+                let result = Process::new("winget")
                     .args([
                         "install",
                         "--id",
@@ -113,18 +113,31 @@ fn run() -> Result<ExitCode> {
                         "--accept-package-agreements",
                         "--accept-source-agreements",
                     ])
-                    .status()?;
-                if !status.success() {
-                    println!("winget failed for {} (exit {status}).", pkg.label);
+                    .status();
+                match result {
+                    Ok(status) if status.success() => true,
+                    Ok(status) => {
+                        eprintln!("winget failed for {} (exit {status}).", pkg.label);
+                        false
+                    }
+                    Err(err) => {
+                        eprintln!("could not run winget for {}: {err}", pkg.label);
+                        false
+                    }
                 }
-            }
+            });
 
             // Look again after the installs, so the warning reflects the result.
             let after = Tools::resolve(&cfg);
             if let Some(warning) = install::seconv_warning(&after, &skipped) {
                 println!("{warning}");
             }
-            Ok(ExitCode::SUCCESS)
+            if failed.is_empty() {
+                Ok(ExitCode::SUCCESS)
+            } else {
+                eprintln!("not installed: {}", failed.join(", "));
+                Ok(ExitCode::from(1))
+            }
         }
     }
 }

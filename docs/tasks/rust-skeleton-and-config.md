@@ -1,6 +1,6 @@
 ---
 id: rust-skeleton-and-config
-status: in_review
+status: done
 priority: high
 kind: feature
 ---

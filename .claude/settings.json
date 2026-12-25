@@ -1,5 +1,11 @@
 {
   "enabledPlugins": {
     "ponytail@ponytail": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(./target/**)",
+      "Read(./.idea/**)"
+    ]
   }
 }

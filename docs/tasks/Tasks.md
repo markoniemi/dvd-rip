@@ -1,5 +1,5 @@
 ---
-create_branch: true
+create_branch: false
 create_pull_request: false
 ---
 
@@ -72,7 +72,7 @@ file: [rust-conversion.md](rust-conversion.md)
 **Split into the five entries below on 2026-11-29 — do not implement this one.**
 `cancelled` here means superseded; the file lives on as their shared spec.
 
-### feature: rust skeleton and config [in_review, high]
+### feature: rust skeleton and config [done, high]
 
 file: [rust-skeleton-and-config.md](rust-skeleton-and-config.md)
 
@@ -111,7 +111,7 @@ file: [retire-the-powershell-scripts.md](retire-the-powershell-scripts.md)
 Entry 5 of 5 from `rust conversion`. Deletes `Scripts/` and rewrites the docs
 around `dvdrip`. Must be last: it removes the fallback.
 
-### feature: init command [planning, low]
+### feature: init command [draft, low]
 
 - init command that asks user for config values.
 
@@ -142,7 +142,7 @@ keep the real rip and the real disc checks manual.
   `Gyan.FFmpeg`) needs the human's OK. Whether the HandBrake encode runs in CI or
   only locally is undecided.
 
-### skills [in_progress, high]
+### skills [done, high]
 
 file: [skills.md](skills.md)
 

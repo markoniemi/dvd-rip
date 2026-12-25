@@ -1,9 +1,8 @@
 ---
 id: skills
-status: in_progress
+status: done
 priority: high
 kind: task
-branch: task/skills
 ---
 
 # skills
@@ -67,3 +66,18 @@ Checked on this machine:
 2. ok
 3. find good ones
 4. perhaps agens file that says implement phase should review as well
+
+## How to review
+
+1. Read `.claude/skills/rust-best-practices/README.md`: source, licence and the rule to replace files whole, not edit them.
+2. Read `AGENTS.md`. It names the Rust commands, the vendored skill, the `match` rule and the review step.
+3. Read `.claude/settings.json`: ponytail enabled here, `target/` and `.idea/` denied for reads.
+4. Run `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`. Expected: 32 tests passing, clippy and fmt exit 0.
+5. Fresh-session check: a separate agent with no context from this session read the skill, ran the three commands and reviewed the crate against it. Result: all green, no finding the crate fails to meet. It ran as a fresh subagent, not a new interactive Claude Code session. Not run: a `/` invocation of the skill in a new interactive session.
+6. `/simplify` on the task's diff: one change, `e7f8a8f`, pointing the pre-review rule at the Commands list. The vendored skill and the clippy attributes were left as they are.
+7. `/code-review` (medium) on the same range. Five findings:
+   - `src/main.rs:118/127`: `install-tools` exits 0 after a failed winget install. Pre-existing, from `1b7d5f2`. Not fixed here: it belongs to `rust-skeleton-and-config`.
+   - `AGENTS.md` secrets line: shortened in `8591ab0`, so "any key file" is no longer stated. `.gitignore` lists only the three named files. Decide whether to restore the general wording.
+   - `AGENTS.md` video rule: dropped in `8591ab0` on the user's instruction, and `.gitignore` has no video patterns.
+   - `#![warn(clippy::all)]` in `src/lib.rs` and `src/main.rs`: redundant, because clippy's default already enables that group. Kept on the user's instruction.
+   - `Cargo.toml` UTF-8 BOM: `cargo metadata` exits 0, so no change needed.
