@@ -1,6 +1,6 @@
 ---
 id: ci
-status: done
+status: in_progress
 priority: medium
 kind: task
 ---
@@ -124,3 +124,16 @@ Review outcome:
     and the Rust test asserts the flag.
   - ffmpeg and HandBrakeCLI installed but unused by the default run: removed.
   - `tests/media.rs` header claimed HandBrake was needed by default: corrected.
+
+## Reopened (in_progress)
+
+The first manual run (52573721664) failed at the seconv check. Chocolatey's
+`subtitleedit` 5.5.0 installs the GUI without `seconv.exe`. Fix:
+
+- seconv comes from the release's own `SeConv-Windows-x64.zip`, pinned to
+  `v5.5.0` (matches the Subtitle Edit version Chocolatey had installed), extracted
+  to `C:\Program Files\Subtitle Edit\`. Commits `3b6c59d`, `ff0c4db`.
+- Checked locally: the 5.5.0 zip reports `5.5.0` and recognises both cues in
+  `test-subs.idx` and `test-forced.idx`.
+- Still to do: push, run the workflow manually, record the result here, then
+  `## How to review` must be updated and the task returned to `in_review`.

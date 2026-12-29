@@ -20,17 +20,24 @@ jobs:
       - uses: Swatinem/rust-cache@v2
 
       # ffmpeg and HandBrakeCLI are not needed: make-media.ps1 is not run here,
-      # and the HandBrake test is #[ignore]d.
+      # and the HandBrake test is #[ignore]d. seconv comes from its own release zip,
+      # not from the Subtitle Edit installer (which did not place seconv.exe, run 52573721664).
       - name: Install tools
-        run: choco install -y mkvtoolnix tesseract subtitleedit --no-progress
+        run: choco install -y mkvtoolnix tesseract --no-progress
+
+      - name: Install seconv
+        run: |
+          $dir = 'C:\Program Files\Subtitle Edit'
+          $zip = Join-Path $env:RUNNER_TEMP 'SeConv-Windows-x64.zip'
+          Invoke-WebRequest -Uri 'https://github.com/SubtitleEdit/subtitleedit/releases/download/v5.5.0/SeConv-Windows-x64.zip' -OutFile $zip
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Expand-Archive -Path $zip -DestinationPath $dir -Force
 
       - name: Check seconv is at its default path
         run: |
           $seconv = 'C:\Program Files\Subtitle Edit\seconv.exe'
-          if (-not (Test-Path $seconv)) {
-            Get-ChildItem 'C:\ProgramData\chocolatey\lib\subtitleedit' -Recurse -Filter seconv.exe -ErrorAction SilentlyContinue | ForEach-Object FullName
-            throw "seconv.exe not at $seconv; fix the install or set Seconv_Exe"
-          }
+          if (-not (Test-Path $seconv)) { throw "seconv.exe not at $seconv" }
+          & $seconv --version
 
       - name: Put Tesseract on PATH for seconv
         run: echo "C:\Program Files\Tesseract-OCR" >> $env:GITHUB_PATH
