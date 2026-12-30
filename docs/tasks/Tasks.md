@@ -80,7 +80,7 @@ Entry 1 of 5 from `rust conversion`. The crate, `config.toml`, tool resolution,
 the tool runner, `doctor` and `install-tools`. Everything else is written
 against what this produces, so it lands first.
 
-### feature: rust episode classification [draft, high]
+### feature: rust episode classification [done, high]
 
 file: [rust-episode-classification.md](rust-episode-classification.md)
 

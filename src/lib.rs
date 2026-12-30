@@ -4,7 +4,9 @@
 
 #![warn(clippy::all)]
 
+pub mod cmd_name;
 pub mod config;
+pub mod episodes;
 pub mod install;
 pub mod mkv;
 pub mod naming;

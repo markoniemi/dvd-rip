@@ -1,15 +1,18 @@
-# NameEpisodes.ps1
+# name-episodes
 
 Names the raw titles in a TV season folder `E01.mkv`, `E02.mkv`, ... by
 reading durations and chapter marks out of the files rather than trusting
-title order. The flags are documented in the script:
-`Get-Help .\Scripts\NameEpisodes.ps1 -Full`.
+title order. `dvdrip name-episodes --help` lists the flags.
+
+This is the Rust port of `Scripts/NameEpisodes.ps1`. The script stays in the
+repo until the side-by-side check in `docs/tasks/rust-episode-classification.md`
+has been run on real season folders.
 
 ```powershell
-.\Scripts\NameEpisodes.ps1 -DirName The_Crown_S01                  # dry run
-.\Scripts\NameEpisodes.ps1 -DirName The_Crown_S01 -Execute         # apply
-.\Scripts\NameEpisodes.ps1 -DirName The_Crown_S01 -Index 5         # first episode is 5
-.\Scripts\NameEpisodes.ps1 -DirName The_Crown_S01 -Root I:\Work    # look here, not in VideoRoot
+dvdrip name-episodes --dir-name The_Crown_S01                  # dry run
+dvdrip name-episodes --dir-name The_Crown_S01 --execute        # apply
+dvdrip name-episodes --dir-name The_Crown_S01 --index 5        # first episode is 5
+dvdrip name-episodes --dir-name The_Crown_S01 --root I:\Work   # look here, not in VideoRoot
 ```
 
 Run it per disc rather than once at the end of a season: title order is only

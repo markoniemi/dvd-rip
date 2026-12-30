@@ -1,5 +1,11 @@
 # Config for tests that run against the generated files in this folder.
 # The minimums are a few seconds so a short test file counts as a title.
+# The name-episodes fixture (Test_Show_S01) is 40 to 80 seconds long, so these
+# lengths and the 1.8 ratio put its episodes in range and its Play All out of it.
 MinLengthSeconds = 5
 MinEpisodeSeconds = 3
 MaxEpisodeSeconds = 120
+MultiEpisodeRatio = 1.8
+DurationToleranceSeconds = 1
+# Fixture files are written moments before the test runs; do not wait for them.
+StableSeconds = 0

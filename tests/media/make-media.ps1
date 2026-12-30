@@ -81,6 +81,40 @@ if ($idx -notmatch 'forced subs: OFF') { throw 'subs.idx has no "forced subs: OF
 $idx -replace 'forced subs: OFF', 'forced subs: ON' | Set-Content "$out\test-forced.idx" -Encoding ascii -NoNewline
 Copy-Item "$work\subs.sub" "$out\test-forced.sub" -Force
 
+# 7. A season folder for `name-episodes`: two 64x48 episodes with chapter marks, a
+# Play All that joins them, and a byte copy of episode one. Seconds long, so the
+# whole folder stays a few tens of kilobytes. Chapter starts are written out in full.
+function Write-Chapters([string]$Path, [double[]]$Starts) {
+    $lines = for ($i = 0; $i -lt $Starts.Count; $i++) {
+        $n = '{0:d2}' -f ($i + 1)
+        $time = [TimeSpan]::FromSeconds($Starts[$i]).ToString('hh\:mm\:ss\.fff')
+        "CHAPTER$n=$time`nCHAPTER${n}NAME=Chapter $n"
+    }
+    [IO.File]::WriteAllText($Path, ($lines -join "`n") + "`n", $utf8)
+}
+
+$season = Join-Path $out 'Test_Show_S01'
+Remove-Item -Recurse -Force $season -ErrorAction SilentlyContinue
+New-Item -ItemType Directory -Force -Path $season | Out-Null
+
+Invoke-Checked $ffmpeg @('-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'testsrc=size=64x48:rate=2', '-t', '40',
+    '-c:v', 'mpeg4', '-q:v', '31', '-f', 'matroska', "$work\ep1.mkv")
+Invoke-Checked $ffmpeg @('-hide_banner', '-loglevel', 'error', '-y',
+    '-f', 'lavfi', '-i', 'testsrc2=size=64x48:rate=2', '-t', '44',
+    '-c:v', 'mpeg4', '-q:v', '31', '-f', 'matroska', "$work\ep2.mkv")
+
+Write-Chapters "$work\ch1.txt" @(0, 10, 20, 30)
+Write-Chapters "$work\ch2.txt" @(0, 11, 22, 33)
+Write-Chapters "$work\chall.txt" @(0, 10, 20, 30, 40, 51, 62, 73)
+
+Invoke-Checked $mkvmerge @('-o', "$season\Test_Show_S01_t01.mkv", '--chapters', "$work\ch1.txt", "$work\ep1.mkv")
+Invoke-Checked $mkvmerge @('-o', "$season\Test_Show_S01_t02.mkv", '--chapters', "$work\ch2.txt", "$work\ep2.mkv")
+# Play All: episode one, then episode two, appended by mkvmerge.
+Invoke-Checked $mkvmerge @('-o', "$season\Test_Show_S01_t03.mkv", '--chapters', "$work\chall.txt",
+    "$work\ep1.mkv", '+', "$work\ep2.mkv")
+Copy-Item "$season\Test_Show_S01_t01.mkv" "$season\Test_Show_S01_t04.mkv" -Force
+
 Remove-Item -Recurse -Force $work
 Get-ChildItem $out -File | Where-Object { $_.Extension -ne '.ps1' } |
     ForEach-Object { '{0,8} {1}' -f $_.Length, $_.Name }

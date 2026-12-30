@@ -2,6 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
+use dvdrip::cmd_name;
 use dvdrip::config::Config;
 use dvdrip::install;
 use dvdrip::tools::Tools;
@@ -24,6 +25,24 @@ struct Cli {
 enum Command {
     /// Show where each tool was found, or where it was looked for.
     Doctor,
+
+    /// Name the raw titles in a season folder by the arithmetic of their chapter marks.
+    /// Dry run unless --execute is given.
+    NameEpisodes {
+        /// The season folder, by name (for example The_Crown_S01).
+        #[arg(long)]
+        dir_name: String,
+        /// The first episode number in the folder. Without it, numbering continues
+        /// from the highest E## file already there.
+        #[arg(long, default_value_t = 0)]
+        index: u32,
+        /// Apply the plan. Without it the command only prints what it would do.
+        #[arg(long)]
+        execute: bool,
+        /// Look under this folder instead of VideoRoot (a staging folder).
+        #[arg(long, value_name = "DIR")]
+        root: Option<PathBuf>,
+    },
 
     /// Install the missing tools with winget.
     InstallTools {
@@ -55,6 +74,23 @@ fn main() -> ExitCode {
     }
 }
 
+fn name_episodes(
+    cfg: &Config,
+    dir_name: String,
+    index: u32,
+    execute: bool,
+    root: Option<PathBuf>,
+) -> Result<ExitCode> {
+    let tools = Tools::resolve(cfg);
+    let opts = cmd_name::Options {
+        dir_name,
+        index,
+        execute,
+        root,
+    };
+    cmd_name::run(cfg, &tools, &opts)
+}
+
 fn run() -> Result<ExitCode> {
     let cli = Cli::parse();
     let config_dir = match cli.config_dir {
@@ -73,6 +109,12 @@ fn run() -> Result<ExitCode> {
                 ExitCode::from(1)
             })
         }
+        Command::NameEpisodes {
+            dir_name,
+            index,
+            execute,
+            root,
+        } => name_episodes(&cfg, dir_name, index, execute, root),
         Command::InstallTools {
             skip_makemkv,
             skip_handbrake,

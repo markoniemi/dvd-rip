@@ -7,3 +7,6 @@ Scripts/tmdb_api_key.txt
 # Rust build output and the machine-specific tool config
 target/
 config.toml
+
+# Raw disc rips for episode classification testing (tests/rip-raw.ps1). Delete when done.
+tests/raw/
