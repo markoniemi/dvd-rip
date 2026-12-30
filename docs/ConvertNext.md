@@ -1,12 +1,19 @@
-# ConvertNext.ps1
+# convert
 
-Encodes any raw rip not yet converted and OCRs its subtitles. The flags are
-documented in the script:
-`Get-Help .\Scripts\ConvertNext.ps1 -Full`.
+Encodes any raw rip not yet converted and OCRs its subtitles. `dvdrip convert
+--help` lists the flags. This is the Rust port of `Scripts/ConvertNext.ps1`,
+which stays in the repo until a real raw file has been converted both ways and
+the track lists compared (task `rust-convert-command`, step 5).
 
 ```powershell
-.\Scripts\ConvertNext.ps1
+dvdrip convert                          # drain the queue, then exit
+dvdrip convert --watch --poll-seconds 300
+dvdrip convert --only Kikis_Delivery_Service --replace-bitmap-subs
+dvdrip convert --skip-subtitles         # H.265 encode only
 ```
+
+Not in the Rust port yet: `--show-tool-output` (the script echoes the tools'
+own output to the console; the Rust version writes it to the log only).
 
 Scans `I:\Video` for subfolders (raw rips from MakeMKV). For every `*.mkv` in
 those subfolders that hasn't been converted yet:

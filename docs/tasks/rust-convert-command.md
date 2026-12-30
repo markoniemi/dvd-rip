@@ -1,6 +1,6 @@
 ---
 id: rust-convert-command
-status: draft
+status: in_review
 priority: medium
 kind: feature
 branch: feature/rust-convert-command
@@ -96,3 +96,71 @@ From the parent's **Review focus** list:
   case reported rather than swallowed.
 - [ ] #7 a subtitle track that OCRs to very few cues — Task 1 step 1,
   `sparse_srt_is_kept_not_reported_as_failure`.
+
+## Open questions for plan review
+
+Answer these before the status moves to `planned`. The plan above does not
+decide them.
+
+1. **Which raw file does Step 5 convert?** It needs a human at this machine.
+   Candidates already on disk, gitignored under `tests/raw/rip/`:
+   `Downton_Abbey_S01/title_t01.mkv` (1:05:37, the first episode-length title)
+   or `Downton_Abbey_S01/title_t02.mkv` (0:47:31). `Hornblower_S01` is a film,
+   which does not exercise the episode path. Pick one, or say if you want a
+   different disc.
+2. **Drop the stale `branch:` key?** `create_branch` is off in `Tasks.md`, so
+   the task has no branch and the protocol leaves `branch:` out. The key
+   `feature/rust-convert-command` is there now. OK to remove it?
+
+## How to review
+
+Checks, repo root, all green:
+
+- `cargo test`: all pass, 11 of them in `tests/convert.rs`.
+- `cargo clippy --all-targets -- -D warnings`: clean.
+- `cargo fmt --check`: clean.
+
+Review run on the diff: `/simplify` and `/code-review` (medium).
+
+Applied from `/simplify`:
+
+- Track naming collapsed into one helper (`name_one`/`named`).
+- OCR match arms moved to `report_lost` and `kept_srt` helpers.
+- `Options` derives `clap::Args` and is flattened into the `Convert` subcommand, so the match arm is one line.
+- The tessdata listing runs once per run, not once per raw file.
+- The marker check and file age run cheapest first.
+- `sorted_entries` replaces two copies of the read-dir-sort code. `first_srt` uses `min`.
+- A duplicate comment in `proc.rs` is gone.
+
+Skipped from `/simplify`, with reasons:
+
+- Reusing `cmd_name::file_name`: it returns empty for non-UTF-8 names, convert's helper is lossy. Sharing it would change `name-episodes`.
+- Reusing `cmd_name::season_files`: it sorts by disc title order, convert sorts by name. Sharing it would change the processing order.
+- Tesseract location rule: `Tools` already owns it. Left duplicated; follow-up.
+- Passing PATH to seconv via `Command::env`: `proc` has no env option, and adding one touches every spawn. The global `set_var` stays for now; follow-up.
+- Store the Matroska track number once: left, the `+ 1` sites are covered by the seconv test. Follow-up.
+- Scratch-directory guard: left as is.
+
+Applied from `/code-review`:
+
+- An error in the OCR step no longer aborts the pass. It is reported, counted as a lost track and the marker is still written. Before, the next run found the encoded output, marked the file done and never OCR'd it.
+- `is_pending` gets the real marker state in production, so the tested rule is the rule that runs.
+
+Skipped from `/code-review`, as behaviour the PowerShell original has too (global constraint: behaviour ported, not improved):
+
+- HandBrake writes straight to the final name, so an interrupted encode is accepted by a later run. Follow-up if wanted.
+- An existing output with the same name is accepted without checking it belongs to this raw.
+- Watch repeats the "still being written" line each poll.
+- A failed encode still exits 0.
+
+Not verified here, needs a human:
+
+- **Step 5, real-file comparison: done, 2026-12-31.** Input `tests/raw/rip/Downton_Abbey_S01/title_t01.mkv`, copied to `I:\dvdrip-step5\rust\` and `I:\dvdrip-step5\ps\` (not `I:\Video`). Both sides ran with the same settings. `Scripts/ConvertNext.ps1` ran from a scratch copy with only `VideoRoot` changed.
+  - Track lists match (`mkvmerge -J`): HEVC video `und`; two AC-3 `eng` audio tracks; six subtitle tracks with the same ids, languages, names and flags: `fin` (id 3), `fin` (id 4), `eng` forced and default (id 5), `eng (OCR)` (id 6), `fin (OCR, track 7)` (id 7), `fin (OCR)` (id 8).
+  - Output files are the same size (453,317,577 bytes) but their SHA256 hashes differ. Cause not checked.
+  - Encode time: PowerShell 18m58s. Rust not timed.
+  - Log size: Rust `.log` about 418 KB, PowerShell about 24 KB. Not checked why.
+- The missing-tool error text is not exercised: all six tools resolve on this machine.
+- The full encode was run on the copy; the real library was not converted.
+
+Open question from the plan, still unanswered: whether to drop the stale `branch:` key.

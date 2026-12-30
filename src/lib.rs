@@ -4,6 +4,7 @@
 
 #![warn(clippy::all)]
 
+pub mod cmd_convert;
 pub mod cmd_name;
 pub mod config;
 pub mod episodes;

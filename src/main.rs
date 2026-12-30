@@ -2,6 +2,7 @@
 
 use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
+use dvdrip::cmd_convert;
 use dvdrip::cmd_name;
 use dvdrip::config::Config;
 use dvdrip::install;
@@ -44,6 +45,10 @@ enum Command {
         root: Option<PathBuf>,
     },
 
+    /// Encode pending raw rips to H.265 and OCR their subtitles.
+    /// Skips raw files that already have a .converted marker.
+    Convert(#[command(flatten)] cmd_convert::Options),
+
     /// Install the missing tools with winget.
     InstallTools {
         /// Do not install MakeMKV.
@@ -72,6 +77,11 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn convert(cfg: &Config, opts: cmd_convert::Options) -> Result<ExitCode> {
+    let tools = Tools::resolve(cfg);
+    cmd_convert::run(cfg, &tools, &opts)
 }
 
 fn name_episodes(
@@ -109,6 +119,7 @@ fn run() -> Result<ExitCode> {
                 ExitCode::from(1)
             })
         }
+        Command::Convert(opts) => convert(&cfg, opts),
         Command::NameEpisodes {
             dir_name,
             index,

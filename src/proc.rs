@@ -44,8 +44,9 @@ impl LogFile {
         LogFile { writer }
     }
 
-    fn line(&mut self, text: &str) {
-        // A log that cannot be written must not stop the run it records.
+    /// Writes one line. Errors are swallowed: a log that cannot be written must not
+    /// stop the run it records.
+    pub fn line(&mut self, text: &str) {
         let _ = writeln!(self.writer, "{text}");
     }
 }
