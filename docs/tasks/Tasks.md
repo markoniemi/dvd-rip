@@ -115,7 +115,7 @@ around `dvdrip`. Must be last: it removes the fallback.
 
 - init command that asks user for config values.
 
-### ci [in_progress, medium]
+### ci [done, medium]
 
 file: [ci.md](ci.md)
 

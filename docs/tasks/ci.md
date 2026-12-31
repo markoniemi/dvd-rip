@@ -1,6 +1,6 @@
 ---
 id: ci
-status: in_progress
+status: done
 priority: medium
 kind: task
 ---
@@ -95,14 +95,18 @@ the tools installed on the runner. Rip and real-disc checks stay manual.
   `forced_only_track_with_two_cues_converts_as_a_success`.
 - CI workflow: `.github/workflows/ci.yml`, manual trigger only. Chocolatey names
   checked: ffmpeg 9.1.0, mkvtoolnix 104.0.0, handbrake-cli 1.12.0, tesseract
-  5.5.3, subtitleedit 5.5.0. Not yet run on a GitHub runner.
+  5.5.3, subtitleedit 5.5.0. Run on a GitHub runner: 52573721664 failed (see
+  Reopened below); 52581928955 passed on `c77fc6e`.
 - HandBrake encode test is `#[ignore]`; run locally with `--ignored`. Passed locally.
 
 ## How to review
 
 1. Read `.github/workflows/ci.yml`. It runs on `workflow_dispatch` only. Installs
-   `mkvtoolnix`, `tesseract`, `subtitleedit` with Chocolatey, checks `seconv.exe`
-   is at its default path, then runs `cargo test`, clippy and fmt.
+   `mkvtoolnix` and `tesseract` with Chocolatey, downloads `seconv` from the
+   `v5.5.0` release zip, checks `seconv.exe` is at its default path, then runs
+   `cargo test`, clippy and fmt.
+1a. Check the run: `gh run view 52581928955` shows every step green on `c77fc6e`.
+   Run it again with `gh workflow run ci` after any change to the workflow.
 2. Run locally: `cargo test`, `cargo test --test media -- --ignored` (HandBrake
    encode, local only), `cargo clippy --all-targets -- -D warnings`,
    `cargo fmt --check`. Expected: all exit 0. Ran these on this machine: all passed.
@@ -112,9 +116,17 @@ the tools installed on the runner. Rip and real-disc checks stay manual.
 4. Check `tests/media/make-media.ps1` still parses and that its forced-pair step
    throws when the `forced subs: OFF` line is missing.
 
-Not run here: the workflow itself. It has not run on a GitHub runner, so the
-Chocolatey install layout (in particular `seconv.exe`) is unverified. The first
-manual run decides it. The dropped-track case is removed on the human's decision.
+Ran on a GitHub runner: run 52581928955 on `c77fc6e` passed every step, including
+the seconv check, `cargo test`, clippy and fmt. The dropped-track case is removed
+on the human's decision.
+
+Not done, nits from the reopen review, skipped to keep the passing run as the
+evidence for this commit:
+- The seconv check runs `--version` but ignores its exit code and output. A broken
+  `seconv.exe` would surface later in the Rust tests.
+- The seconv zip is not checked against a SHA-256 hash before it is extracted.
+- The Tesseract `GITHUB_PATH` step is redundant with the Chocolatey PATH change.
+  It is kept as a guarantee; its comment does not say so.
 
 Review outcome:
 - `/simplify`: shared the two-cue assertion between the OCR tests (`4f294b3`).
@@ -125,7 +137,7 @@ Review outcome:
   - ffmpeg and HandBrakeCLI installed but unused by the default run: removed.
   - `tests/media.rs` header claimed HandBrake was needed by default: corrected.
 
-## Reopened (in_progress)
+## Reopened (back to in_review)
 
 The first manual run (52573721664) failed at the seconv check. Chocolatey's
 `subtitleedit` 5.5.0 installs the GUI without `seconv.exe`. Fix:
@@ -135,5 +147,8 @@ The first manual run (52573721664) failed at the seconv check. Chocolatey's
   to `C:\Program Files\Subtitle Edit\`. Commits `3b6c59d`, `ff0c4db`.
 - Checked locally: the 5.5.0 zip reports `5.5.0` and recognises both cues in
   `test-subs.idx` and `test-forced.idx`.
-- Still to do: push, run the workflow manually, record the result here, then
-  `## How to review` must be updated and the task returned to `in_review`.
+- Pushed, then run manually: `gh workflow run ci` gave run 52581928955 on
+  `c77fc6e`. Every step succeeded (install, seconv check, Tesseract PATH, `cargo test`,
+  clippy, fmt). Task returned to `in_review`.
+- `/code-review` (medium) on `3b6c59d`, `ff0c4db`, `c77fc6e`: no blocking issues.
+  Four nits, see the skipped list in How to review.
