@@ -88,7 +88,7 @@ Entry 2 of 5 from `rust conversion`. The ~500 lines of duration and chapter
 arithmetic, ported behind fixtures, plus `dvdrip name-episodes`. Supersedes
 `restructure NameEpisodes`. Needs entry 1 merged.
 
-### feature: rust convert command [in_review, medium]
+### feature: rust convert command [done, medium]
 
 file: [rust-convert-command.md](rust-convert-command.md)
 

@@ -1,6 +1,6 @@
 ---
 id: rust-convert-command
-status: in_review
+status: done
 priority: medium
 kind: feature
 branch: feature/rust-convert-command
