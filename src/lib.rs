@@ -6,6 +6,7 @@
 
 pub mod cmd_convert;
 pub mod cmd_name;
+pub mod cmd_rip;
 pub mod config;
 pub mod episodes;
 pub mod install;

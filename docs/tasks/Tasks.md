@@ -96,7 +96,7 @@ Entry 3 of 5 from `rust conversion`. `dvdrip convert` — encode, OCR, remux.
 Behaviour ported unchanged, bugs and all. Needs entry 1 merged. Proving it
 works needs a real encode, so a factory run can implement but not verify it.
 
-### feature: rust rip command [draft, medium]
+### feature: rust rip command [done, medium]
 
 file: [rust-rip-command.md](rust-rip-command.md)
 

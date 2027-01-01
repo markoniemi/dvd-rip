@@ -4,6 +4,7 @@ use anyhow::{anyhow, Result};
 use clap::{Parser, Subcommand};
 use dvdrip::cmd_convert;
 use dvdrip::cmd_name;
+use dvdrip::cmd_rip;
 use dvdrip::config::Config;
 use dvdrip::install;
 use dvdrip::tools::Tools;
@@ -49,6 +50,9 @@ enum Command {
     /// Skips raw files that already have a .converted marker.
     Convert(#[command(flatten)] cmd_convert::Options),
 
+    /// Rip a disc to a raw folder under VideoRoot, with MakeMKV.
+    Rip(#[command(flatten)] cmd_rip::Options),
+
     /// Install the missing tools with winget.
     InstallTools {
         /// Do not install MakeMKV.
@@ -77,6 +81,11 @@ fn main() -> ExitCode {
             ExitCode::from(2)
         }
     }
+}
+
+fn rip(cfg: &Config, opts: cmd_rip::Options) -> Result<ExitCode> {
+    let tools = Tools::resolve(cfg);
+    cmd_rip::run(cfg, &tools, &opts)
 }
 
 fn convert(cfg: &Config, opts: cmd_convert::Options) -> Result<ExitCode> {
@@ -120,6 +129,7 @@ fn run() -> Result<ExitCode> {
             })
         }
         Command::Convert(opts) => convert(&cfg, opts),
+        Command::Rip(opts) => rip(&cfg, opts),
         Command::NameEpisodes {
             dir_name,
             index,

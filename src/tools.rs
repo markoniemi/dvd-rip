@@ -176,6 +176,15 @@ impl Tools {
             .map(|f| f.path.as_path())
     }
 
+    /// The path of a tool a command cannot run without. Its error names the config key
+    /// to set, so a missing tool is never a panic or a silent skip.
+    pub fn require(&self, name: &str, key: &str) -> anyhow::Result<PathBuf> {
+        match self.get(name) {
+            Some(path) => Ok(path.to_path_buf()),
+            None => anyhow::bail!("{name} not found: set {key} in config.toml, or put it on PATH"),
+        }
+    }
+
     pub fn missing(&self) -> Vec<MissingTool> {
         self.tools
             .iter()

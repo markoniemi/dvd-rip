@@ -10,7 +10,7 @@ use crate::mkv::{self, SubtitleTrack};
 use crate::naming;
 use crate::proc::{run_logged, LogFile, Progress};
 use crate::tools::Tools;
-use anyhow::{bail, Context, Result};
+use anyhow::{Context, Result};
 use std::cmp::Reverse;
 use std::ffi::{OsStr, OsString};
 use std::fs;
@@ -257,14 +257,6 @@ fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
 }
 
 // -------------------------------------------------------------- orchestration
-
-/// The tool a pass cannot run without, or an error that names the config key to set.
-fn required(tools: &Tools, name: &str, key: &str) -> Result<PathBuf> {
-    match tools.get(name) {
-        Some(path) => Ok(path.to_path_buf()),
-        None => bail!("{name} not found: set {key} in config.toml, or put it on PATH"),
-    }
-}
 
 /// Puts Tesseract on PATH for seconv, which shells out to it.
 fn put_tesseract_on_path(dir: &Path) {
@@ -590,9 +582,9 @@ fn count_cues(srt: &Path) -> Result<usize> {
 /// Runs the convert command. Returns the exit code: 1 when an OCR'd track is missing
 /// from the output, otherwise 0.
 pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
-    let handbrake = required(tools, "HandBrakeCLI", "HandBrake_Exe")?;
-    let seconv = required(tools, "seconv", "Seconv_Exe")?;
-    let mkvmerge = required(tools, "mkvmerge", "MkvMerge_Exe")?;
+    let handbrake = tools.require("HandBrakeCLI", "HandBrake_Exe")?;
+    let seconv = tools.require("seconv", "Seconv_Exe")?;
+    let mkvmerge = tools.require("mkvmerge", "MkvMerge_Exe")?;
     let tesseract_dir = cfg.tesseract_dir.clone().or_else(|| {
         tools
             .get("tesseract")
