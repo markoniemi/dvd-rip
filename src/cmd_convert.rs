@@ -329,7 +329,7 @@ impl Pass<'_> {
         let stable = Duration::from_secs(u64::from(self.cfg.stable_seconds));
         if !is_pending(marker_exists, file_age(raw), stable) {
             if !marker_exists {
-                println!(" Skipping (still being written): {}", raw.display());
+                println!("{}", t!("convert.skipping", path = raw.display()));
             }
             return Ok(false);
         }
@@ -344,16 +344,17 @@ impl Pass<'_> {
             .join(naming::output_name(dir_name, &raw_stem, multiple));
         println!();
         println!(
-            " {dir_name}\\{} -> {}",
-            file_name_of(raw),
-            file_name_of(&out)
+            "{}",
+            t!(
+                "convert.pair",
+                dir = dir_name,
+                raw = file_name_of(raw),
+                out = file_name_of(&out)
+            )
         );
 
         if out.exists() {
-            println!(
-                " Output already exists, skipping encode and marking done: {}",
-                out.display()
-            );
+            println!("{}", t!("convert.already_exists", path = out.display()));
             mark_done(&marker)?;
             return Ok(true);
         }
@@ -375,14 +376,14 @@ impl Pass<'_> {
         )?;
 
         if code == 0 && out.exists() {
-            println!("   encode   done, {}", out.display());
+            println!("{}", t!("convert.encode_done"));
             if !self.opts.skip_subtitles {
                 *lost += self.ocr_or_count_lost(raw, &out, &mut log);
             }
             mark_done(&marker)?;
-            println!("   done     {}", out.display());
+            println!("{}", t!("convert.done", path = out.display()));
         } else {
-            println!("   encode   HandBrake failed (exit {code}) - will retry next run");
+            println!("{}", t!("convert.encode_failed", code = code));
             let _ = fs::remove_file(&out);
         }
         Ok(true)
@@ -395,7 +396,7 @@ impl Pass<'_> {
         match self.add_ocr(raw, target, log) {
             Ok(lost) => lost,
             Err(e) => {
-                println!("   subs     OCR step failed: {e:#} - subtitles not added");
+                println!("{}", t!("convert.ocr_failed", error = format!("{e:#}")));
                 log.line(&format!("OCR step failed: {e:#}"));
                 1
             }
@@ -414,7 +415,7 @@ impl Pass<'_> {
             &self.have_data,
         );
         if planned.is_empty() {
-            println!("   subs     no wanted subtitle track in the raw file - nothing to OCR");
+            println!("{}", t!("convert.no_wanted_track"));
             return Ok(0);
         }
 
@@ -448,7 +449,8 @@ impl Pass<'_> {
                     track.id + 1,
                     track.lang
                 ));
-                failed += report_lost(track, &format!("no {}.traineddata", track.lang));
+                let why = t!("convert.reason.no_traineddata", lang = &track.lang);
+                failed += report_lost(track, &why);
                 continue;
             }
             let track_dir = work.join(format!("t{}", track.id + 1));
@@ -463,15 +465,15 @@ impl Pass<'_> {
             };
             match ocr_verdict(code, srt.is_some()) {
                 OcrVerdict::Ok => srts.push(kept_srt(track, srt.expect("Ok verdict has an SRT"))?),
-                OcrVerdict::Failed => {
-                    failed += report_lost(track, &format!("seconv failed (exit {code})"))
+                OcrVerdict::Failed => failed += report_lost(track, &seconv_failed(code)),
+                OcrVerdict::NoSrt => {
+                    failed += report_lost(track, &t!("convert.reason.seconv_no_srt"))
                 }
-                OcrVerdict::NoSrt => failed += report_lost(track, "seconv wrote no SRT"),
             }
         }
 
         if srts.is_empty() {
-            println!("   subs     no SRT came out of seconv - bitmap subs kept as they are");
+            println!("{}", t!("convert.no_srt"));
             return Ok(failed);
         }
 
@@ -489,14 +491,11 @@ impl Pass<'_> {
         if code <= 1 && tmp.exists() {
             fs::rename(&tmp, target)?;
             println!(
-                "   subs     {} of {} tracks OCR'd and remuxed",
-                srts.len(),
-                planned.len()
+                "{}",
+                t!("convert.ocr_done", done = srts.len(), total = planned.len())
             );
         } else {
-            println!(
-                "   subs     mkvmerge remux failed (exit {code}) - bitmap subs kept as they are"
-            );
+            println!("{}", t!("convert.remux_failed", code = code));
             let _ = fs::remove_file(&tmp);
             failed += srts.len() as u32;
         }
@@ -504,12 +503,20 @@ impl Pass<'_> {
     }
 }
 
+fn seconv_failed(code: i32) -> String {
+    t!("convert.reason.seconv_failed", code = code).to_string()
+}
+
 /// Prints a track that did not make it into the output. Returns 1, for the caller's count.
 fn report_lost(track: &PlannedTrack, why: &str) -> u32 {
     println!(
-        "   subs     track #{} ({}): {why} - lost",
-        track.id + 1,
-        track.lang
+        "{}",
+        t!(
+            "convert.lost_track",
+            track = track.id + 1,
+            lang = &track.lang,
+            why = why
+        )
     );
     1
 }
@@ -607,22 +614,19 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
     let mut lost = 0u32;
     loop {
         if !pass.run(&mut lost)? {
-            println!("No pending raw files to convert.");
+            println!("{}", t!("convert.none_pending"));
         }
         if !opts.watch {
             break;
         }
-        println!(
-            "Waiting {} s for new raw folders... (Ctrl+C to stop)",
-            opts.poll_seconds
-        );
+        println!("{}", t!("convert.waiting", seconds = opts.poll_seconds));
         thread::sleep(Duration::from_secs(opts.poll_seconds));
     }
 
     if lost > 0 {
         println!();
-        println!(" {lost} subtitle track(s) were supposed to be OCR'd and are not in the output.");
-        println!(" The .log beside each raw file says which track, and what seconv did.");
+        println!("{}", t!("convert.lost_summary", lost = lost));
+        println!("{}", t!("convert.lost_hint"));
         return Ok(ExitCode::from(1));
     }
     Ok(ExitCode::SUCCESS)

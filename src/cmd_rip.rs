@@ -340,9 +340,7 @@ fn read_disc_info(makemkv: &Path) -> Result<String> {
     let text = String::from_utf8_lossy(&fs::read(&path)?).into_owned();
     let _ = fs::remove_file(&path);
     if code != 0 {
-        println!(
-            " MakeMKV reported exit {code} reading the disc; continuing with what it printed."
-        );
+        println!("{}", t!("rip.info_exit", code = code));
     }
     Ok(text)
 }
@@ -362,7 +360,7 @@ fn prepare_folder(folder: &Path, explicit_title: bool, stamp: &str) -> Result<(P
         return Ok((folder.to_path_buf(), true));
     }
     if explicit_title {
-        println!(" Folder exists, appending to it: {}", folder.display());
+        println!("{}", t!("rip.folder_exists", path = folder.display()));
         return Ok((folder.to_path_buf(), false));
     }
     let mut stamped = folder.as_os_str().to_os_string();
@@ -393,7 +391,7 @@ fn append_titles(
     )?;
     writeln!(file, "DVD opening mode: {mode}")?;
     write!(file, "{table}")?;
-    println!(" Title table appended to: {}", path.display());
+    println!("{}", t!("rip.title_table_appended", path = path.display()));
     Ok(())
 }
 
@@ -411,17 +409,21 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
     let title = opts.title.as_deref().filter(|t| !t.is_empty());
 
     println!("=====================================================");
+    let label_text = match label.as_deref() {
+        Some(text) => text.to_string(),
+        None => t!("rip.no_label").to_string(),
+    };
     println!(
-        " Drive {drive}: disc label {}",
-        label.as_deref().unwrap_or("(none)")
+        "{}",
+        t!("rip.drive_disc_label", drive = drive, label = label_text)
     );
     let name = folder_name(title, label.as_deref(), &folder_stamp(&stamp));
     let (folder, created) = prepare_folder(&cfg.video_root.join(&name), title.is_some(), &stamp)?;
-    println!(" Raw output folder: {}", folder.display());
+    println!("{}", t!("rip.raw_folder", path = folder.display()));
 
     let titles = parse_titles(&info, cfg.min_length_seconds);
     if titles.is_empty() {
-        println!(" Could not read a title table from MakeMKV - ripping anyway.");
+        println!("{}", t!("rip.no_title_table"));
     } else {
         let table = title_table(&titles);
         print!("{table}");
@@ -448,7 +450,7 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
         label.as_deref().unwrap_or_default(),
         cfg.min_length_seconds
     ));
-    println!(" Ripping (MakeMKV output goes to rip-log.txt)...");
+    println!("{}", t!("rip.ripping"));
     let args = vec![
         OsString::from("mkv"),
         OsString::from("disc:0"),
@@ -458,11 +460,11 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
     ];
     let code = run_logged(&makemkv, &args, &mut log, "rip", Progress::Off)?;
     drop(log);
-    println!(" MakeMKV exit {code}");
+    println!("{}", t!("rip.makemkv_exit", code = code));
 
     let ripped = mkv_names(&stage)?;
     if ripped.is_empty() {
-        println!("Error: No main feature found matching criteria.");
+        println!("{}", t!("rip.no_main_feature"));
         let _ = fs::remove_dir_all(&stage);
         // Only throw the folder away if this run created it: with --title it may hold
         // earlier discs of the same season.
@@ -477,7 +479,7 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
         let target = staged_name(name, |n| folder.join(n).exists());
         fs::rename(stage.join(name), folder.join(&target))?;
         if &target != name {
-            println!(" {name} -> {target} (name taken by an earlier disc)");
+            println!("{}", t!("rip.renamed_taken", from = name, to = target));
         }
         produced.push(target);
     }
@@ -485,31 +487,35 @@ pub fn run(cfg: &Config, tools: &Tools, opts: &Options) -> Result<ExitCode> {
 
     if opts.index > 0 {
         println!("=====================================================");
-        println!(" Renaming episodes, starting at E{:02}:", opts.index);
+        println!(
+            "{}",
+            t!("rip.renaming_from", index = format!("{:02}", opts.index))
+        );
         let plan = plan_episode_renames(&produced, opts.index, |n| folder.join(n).exists());
         for (from, to) in &plan.done {
             fs::rename(folder.join(from), folder.join(to))?;
-            println!(" {from} -> {to}");
+            println!("{}", t!("rip.renamed", from = from, to = to));
             if let Some(slot) = produced.iter_mut().find(|n| n.as_str() == from.as_str()) {
                 *slot = to.clone();
             }
         }
         if let Some(target) = &plan.blocked {
-            println!(
-                " {target} already exists - stopping renames. Fix -Index, rename the rest by hand."
-            );
+            println!("{}", t!("rip.rename_blocked", target = target));
         }
         if plan.done.is_empty() && plan.blocked.is_none() {
-            println!(" Nothing to rename.");
+            println!("{}", t!("rip.nothing_to_rename"));
         }
     }
 
     println!("=====================================================");
-    println!(" Rip completed. This disc produced:");
+    println!("{}", t!("rip.completed"));
     for name in &produced {
-        println!(" - {name}");
+        println!("{}", t!("rip.produced", name = name));
     }
-    println!(" Rip log: {}", folder.join("rip-log.txt").display());
+    println!(
+        "{}",
+        t!("rip.rip_log", path = folder.join("rip-log.txt").display())
+    );
     println!("=====================================================");
     Ok(ExitCode::SUCCESS)
 }

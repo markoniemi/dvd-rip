@@ -4,6 +4,13 @@
 
 #![warn(clippy::all)]
 
+#[macro_use]
+extern crate rust_i18n;
+
+// Messages come from locales/<lang>.toml, embedded at compile time. English is the
+// fallback for any key a later language file leaves out.
+i18n!("locales", fallback = "en");
+
 pub mod cmd_convert;
 pub mod cmd_name;
 pub mod cmd_rip;

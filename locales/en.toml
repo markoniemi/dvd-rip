@@ -1,0 +1,46 @@
+# Console text for `dvdrip rip` and `dvdrip convert`. Placeholders are %{name}.
+# Log-file lines (rip-log.txt, the convert .log files) stay in English: they record
+# tool output, not console text.
+
+[convert]
+skipping = " Skipping (still being written): %{path}"
+pair = ' %{dir}\%{raw} -> %{out}'
+already_exists = " Output already exists, skipping encode and marking done: %{path}"
+encode_done = "   encode   done"
+done = "   done     %{path}"
+encode_failed = "   encode   HandBrake failed (exit %{code}) - will retry next run"
+ocr_failed = "   subs     OCR step failed: %{error} - subtitles not added"
+no_wanted_track = "   subs     no wanted subtitle track in the raw file - nothing to OCR"
+no_srt = "   subs     no SRT came out of seconv - bitmap subs kept as they are"
+ocr_done = "   subs     %{done} of %{total} tracks OCR'd and remuxed"
+remux_failed = "   subs     mkvmerge remux failed (exit %{code}) - bitmap subs kept as they are"
+lost_track = "   subs     track #%{track} (%{lang}): %{why} - lost"
+none_pending = "No pending raw files to convert."
+waiting = "Waiting %{seconds} s for new raw folders... (Ctrl+C to stop)"
+lost_summary = " %{lost} subtitle track(s) were supposed to be OCR'd and are not in the output."
+lost_hint = " The .log beside each raw file says which track, and what seconv did."
+
+[convert.reason]
+no_traineddata = "no %{lang}.traineddata"
+seconv_failed = "seconv failed (exit %{code})"
+seconv_no_srt = "seconv wrote no SRT"
+
+[rip]
+folder_exists = " Folder exists, appending to it: %{path}"
+drive_disc_label = " Drive %{drive} disc label %{label}"
+no_label = "(none)"
+raw_folder = " Raw output folder: %{path}"
+no_title_table = " Could not read a title table from MakeMKV - ripping anyway."
+title_table_appended = " Title table appended to: %{path}"
+info_exit = " MakeMKV reported exit %{code} reading the disc; continuing with what it printed."
+ripping = " Ripping (MakeMKV output goes to rip-log.txt)..."
+makemkv_exit = " MakeMKV exit %{code}"
+no_main_feature = "Error: No main feature found matching criteria."
+renamed_taken = " %{from} -> %{to} (name taken by an earlier disc)"
+renaming_from = " Renaming episodes, starting at E%{index}:"
+renamed = " %{from} -> %{to}"
+rename_blocked = " %{target} already exists - stopping renames. Fix -Index, rename the rest by hand."
+nothing_to_rename = " Nothing to rename."
+completed = " Rip completed. This disc produced:"
+produced = " - %{name}"
+rip_log = " Rip log: %{path}"

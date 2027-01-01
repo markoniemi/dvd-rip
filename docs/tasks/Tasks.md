@@ -158,3 +158,10 @@ file: [skills.md](skills.md)
 file: [test-files.md](test-files.md)
 
 - can we generate or download raw files and mkv files that we can use for testing different phases of dvd-rip?
+
+### output texts [done, high]
+
+file: [output-texts.md](output-texts.md)
+
+- are texts localized?
+- provide some example outputs from rip and convert, and check that they make sense and are not too long.
